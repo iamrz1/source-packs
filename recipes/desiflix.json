@@ -2,9 +2,8 @@
   "id": "desiflix",
   "name": "DesiFlix",
   "requires": 4,
-  "description": "Hindi MKV files from the public DesiFlix addon, kept only when the file says Hindi. A hobby host, so it starts off.",
+  "description": "Hindi MKV files from the public DesiFlix addon, kept only when the file says Hindi.",
   "rank": 105,
-  "defaultEnabled": false,
   "audio": "multi",
   "credits": [
     {
