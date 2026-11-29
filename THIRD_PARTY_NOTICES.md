@@ -79,3 +79,8 @@ license applies to that work:
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
+
+The `desiflix` recipe reads the public Stremio addon behind
+[caliboycoder/DesiStremio](https://github.com/caliboycoder/DesiStremio). That project states no
+license, so no code or text from it is used; the recipe only sends the standard Stremio stream
+request to the hosted addon.
