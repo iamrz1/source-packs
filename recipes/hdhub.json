@@ -2,7 +2,7 @@
   "id": "hdhub",
   "name": "HdHub",
   "requires": 4,
-  "description": "Hindi dual-audio MKV files from the public HdHub addon, kept only when the file says Hindi",
+  "description": "MKV files from the public HdHub addon, Hindi files first, marked Hindi only when the file says so",
   "rank": 100,
   "audio": "multi",
   "credits": [
@@ -12,7 +12,7 @@
       "url": "https://hdhub.thevolecitor.qzz.io",
       "source": "GET /{config}/stream/{type}/{id}.json, read from the live replies",
       "license": "none stated (hosted service; its code is not public, so only the endpoint shape is used)",
-      "note": "The addon answers the standard Stremio stream request. The config segment is the base64 of {\"torbox\":\"unset\",\"qualities\":\"2160p,1080p,720p\",\"sort\":\"desc\"}. Only direct file links on PixelDrain and the signed R2 host are kept; the HubCloud links end on a third-party worker that refused every request."
+      "note": "The addon answers the standard Stremio stream request. The config segment is the base64 of {\"torbox\":\"unset\",\"qualities\":\"2160p,1080p,720p\",\"sort\":\"desc\"}. Only direct file links on PixelDrain and the signed R2 host are kept; the HubCloud links end on a third-party worker that refused every request. No file is dropped for its language, since the labels are unreliable. For each host and quality a file whose description says Hindi is taken first, and any other file only when there is none."
     }
   ],
   "liveSamples": {
@@ -115,124 +115,176 @@
           "steps": [
             {
               "op": "tryEach",
-              "in": "{{reply.streams}}",
-              "as": "item",
+              "in": [
+                "hindi",
+                "any"
+              ],
+              "as": "pass",
               "steps": [
                 {
-                  "op": "require",
-                  "value": "{{item.url}}",
-                  "msg": "notice, not a file"
-                },
-                {
-                  "op": "extract",
-                  "from": "{{item.url}}",
-                  "regex": [
-                    "^https://(pixeldrain)\\.(?:dev|com)/api/file/",
-                    "^https://[0-9a-f]+\\.(r2)\\.cloudflarestorage\\.com/"
-                  ],
-                  "as": "found"
-                },
-                {
-                  "op": "require",
-                  "value": "{{found}}",
-                  "equals": "{{host}}",
-                  "msg": "another host"
-                },
-                {
-                  "op": "extract",
-                  "from": "{{item.name}}",
-                  "regex": [
-                    "(\\d{3,4})p",
-                    "(4K)"
-                  ],
-                  "as": "quality"
-                },
-                {
-                  "op": "require",
-                  "value": "{{quality | height}}",
-                  "equals": "{{tier}}",
-                  "msg": "another quality"
-                },
-                {
-                  "op": "extract",
-                  "from": "{{item.description | lower}}",
-                  "regex": "(hindi|[ ._\\[-]hin[ ._\\]-])",
-                  "as": "hindi"
-                },
-                {
-                  "op": "require",
-                  "value": "{{hindi}}",
-                  "msg": "the file does not say Hindi"
-                },
-                {
-                  "op": "extract",
-                  "from": "{{item.description | lower}}",
-                  "regex": "([a-z0-9]+)[ ._-]+(?:\\(\\d{4}\\)[ ._-]+)?s\\d{1,3}e\\d{1,3}(?![0-9])",
-                  "as": "lastWord",
-                  "when": {
-                    "value": "{{type}}",
-                    "equals": "series"
-                  }
-                },
-                {
-                  "op": "extract",
-                  "from": "{{item.description | lower}}",
-                  "regex": "(?:^|[^a-z0-9])(s\\d{1,3}e\\d{1,3})(?![0-9])",
-                  "as": "code",
-                  "when": {
-                    "value": "{{type}}",
-                    "equals": "series"
-                  }
-                },
-                {
-                  "op": "require",
-                  "value": "{{code}}",
-                  "equals": "{{want}}",
-                  "msg": "another episode",
-                  "when": {
-                    "value": "{{type}}",
-                    "equals": "series"
-                  }
-                },
-                {
-                  "op": "emit",
-                  "stream": {
-                    "title": "HdHub {{host | map:pixeldrain=PixelDrain,r2=FSL}} Hindi",
-                    "url": "{{item.url}}",
-                    "format": "mp4",
-                    "height": "{{quality | height}}",
-                    "lang": "hi",
-                    "size": "{{item.behaviorHints.videoSize}}"
-                  },
-                  "when": {
-                    "value": "{{needShow}}",
-                    "not": true
-                  }
-                },
-                {
                   "op": "tryEach",
-                  "in": "{{needShow | lower | split:' '}}",
-                  "as": "word",
-                  "when": {
-                    "value": "{{needShow}}"
-                  },
+                  "in": "{{reply.streams}}",
+                  "as": "item",
                   "steps": [
                     {
                       "op": "require",
-                      "value": "{{word}}",
-                      "equals": "{{lastWord}}",
-                      "msg": "the file is for another show"
+                      "value": "{{item.url}}",
+                      "msg": "notice, not a file"
+                    },
+                    {
+                      "op": "extract",
+                      "from": "{{item.url}}",
+                      "regex": [
+                        "^https://(pixeldrain)\\.(?:dev|com)/api/file/",
+                        "^https://[0-9a-f]+\\.(r2)\\.cloudflarestorage\\.com/"
+                      ],
+                      "as": "found"
+                    },
+                    {
+                      "op": "require",
+                      "value": "{{found}}",
+                      "equals": "{{host}}",
+                      "msg": "another host"
+                    },
+                    {
+                      "op": "extract",
+                      "from": "{{item.name}}",
+                      "regex": [
+                        "(\\d{3,4})p",
+                        "(4K)"
+                      ],
+                      "as": "quality"
+                    },
+                    {
+                      "op": "require",
+                      "value": "{{quality | height}}",
+                      "equals": "{{tier}}",
+                      "msg": "another quality"
+                    },
+                    {
+                      "op": "extract",
+                      "from": "{{item.description | lower}}",
+                      "regex": "(hindi|[ ._\\[-]hin[ ._\\]-])",
+                      "as": "hindi"
+                    },
+                    {
+                      "op": "require",
+                      "value": "{{hindi}}",
+                      "msg": "the first pass takes only the files that say Hindi",
+                      "when": {
+                        "value": "{{pass}}",
+                        "equals": "hindi"
+                      }
+                    },
+                    {
+                      "op": "set",
+                      "as": "mark",
+                      "value": ""
+                    },
+                    {
+                      "op": "set",
+                      "as": "mark",
+                      "value": "Hindi",
+                      "when": {
+                        "value": "{{hindi}}"
+                      }
+                    },
+                    {
+                      "op": "set",
+                      "as": "audio",
+                      "value": ""
+                    },
+                    {
+                      "op": "set",
+                      "as": "audio",
+                      "value": "hi",
+                      "when": {
+                        "value": "{{hindi}}"
+                      }
+                    },
+                    {
+                      "op": "extract",
+                      "from": "{{item.description | lower}}",
+                      "regex": "([a-z0-9]+)[ ._-]+(?:\\(\\d{4}\\)[ ._-]+)?s\\d{1,3}e\\d{1,3}(?![0-9])",
+                      "as": "lastWord",
+                      "when": {
+                        "value": "{{type}}",
+                        "equals": "series"
+                      }
+                    },
+                    {
+                      "op": "extract",
+                      "from": "{{item.description | lower}}",
+                      "regex": "(?:^|[^a-z0-9])(s\\d{1,3}e\\d{1,3})(?![0-9])",
+                      "as": "code",
+                      "when": {
+                        "value": "{{type}}",
+                        "equals": "series"
+                      }
+                    },
+                    {
+                      "op": "require",
+                      "value": "{{code}}",
+                      "equals": "{{want}}",
+                      "msg": "another episode",
+                      "when": {
+                        "value": "{{type}}",
+                        "equals": "series"
+                      }
                     },
                     {
                       "op": "emit",
                       "stream": {
-                        "title": "HdHub {{host | map:pixeldrain=PixelDrain,r2=FSL}} Hindi",
+                        "title": {
+                          "$join": [
+                            "HdHub {{host | map:pixeldrain=PixelDrain,r2=FSL}}",
+                            "{{mark}}"
+                          ],
+                          "sep": " "
+                        },
                         "url": "{{item.url}}",
                         "format": "mp4",
                         "height": "{{quality | height}}",
-                        "lang": "hi",
+                        "lang": "{{audio}}",
                         "size": "{{item.behaviorHints.videoSize}}"
+                      },
+                      "when": {
+                        "value": "{{needShow}}",
+                        "not": true
                       }
+                    },
+                    {
+                      "op": "tryEach",
+                      "in": "{{needShow | lower | split:' '}}",
+                      "as": "word",
+                      "when": {
+                        "value": "{{needShow}}"
+                      },
+                      "steps": [
+                        {
+                          "op": "require",
+                          "value": "{{word}}",
+                          "equals": "{{lastWord}}",
+                          "msg": "the file is for another show"
+                        },
+                        {
+                          "op": "emit",
+                          "stream": {
+                            "title": {
+                              "$join": [
+                                "HdHub {{host | map:pixeldrain=PixelDrain,r2=FSL}}",
+                                "{{mark}}"
+                              ],
+                              "sep": " "
+                            },
+                            "url": "{{item.url}}",
+                            "format": "mp4",
+                            "height": "{{quality | height}}",
+                            "lang": "{{audio}}",
+                            "size": "{{item.behaviorHints.videoSize}}"
+                          }
+                        }
+                      ]
                     }
                   ]
                 }

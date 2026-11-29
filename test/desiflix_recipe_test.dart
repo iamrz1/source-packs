@@ -2,8 +2,9 @@ import 'package:test/test.dart';
 
 import 'support.dart';
 
-// desiflix: a Stremio stream request answers a list of direct MKV links. Only
-// the files whose title or file name says Hindi are kept.
+// desiflix: a Stremio stream request answers a list of direct MKV links. Every
+// file is kept. A file is marked Hindi only when its own title or name says so;
+// Dual or Multi is shown in the title with no language claim.
 
 const _host = 'https://fyvio.example/dl/';
 
@@ -21,7 +22,7 @@ Handler _network(List<Map<String, dynamic>> streams, [List<Uri>? seen]) =>
     };
 
 void main() {
-  test('keeps the Hindi files with their height and drops the rest', () async {
+  test('keeps every file and marks only what the file itself says', () async {
     final seen = <Uri>[];
     final result = await run(
       'desiflix',
@@ -36,6 +37,12 @@ void main() {
             'Film.360p.Hindi.mkv'),
         _file('1080p FHD • 2GB • Server 5', '${_host}e/Left.Behind.mkv',
             'Left.Behind.1080p.mkv'),
+        _file('1080p FHD • 2GB • Server 6', '${_host}f/Film.mkv',
+            'The.Body.S01E01.1080p.NF.WEB-DL.DUAL.DDP5.1.mkv'),
+        _file('720p HD • 1GB • Server 7', '${_host}g/Film.mkv',
+            'Film 720p Multi Audio.mkv'),
+        _file('480p SD • 1GB • Server 8', '${_host}h/Film.mkv',
+            'Film.480p.DUAL_AUDIO.HIN-ENG.mkv'),
       ], seen),
       const {'type': 'movie', 'id': 'tt0133093', 'tmdb': '603'},
     );
@@ -43,14 +50,20 @@ void main() {
     expect(result.error, isNull);
     expect(seen.single.path, '/stream/movie/tt0133093.json');
     expect(
-      result.streams.map((s) => '${s.title}:${s.height}:${s.url}').toList(),
+      result.streams
+          .map((s) => '${s.title}|${s.lang}|${s.height}|${s.url}')
+          .toList(),
       [
-        'DesiFlix Hindi:1080:${_host}a/Film.mkv',
-        'DesiFlix Hindi:720:${_host}b/Film.mkv',
-        'DesiFlix Hindi:360:${_host}d/Film.mkv',
+        'DesiFlix Hindi|hi|1080|${_host}a/Film.mkv',
+        'DesiFlix Hindi|hi|720|${_host}b/Film.mkv',
+        'DesiFlix||480|${_host}c/Film.mkv',
+        'DesiFlix Hindi|hi|360|${_host}d/Film.mkv',
+        'DesiFlix||1080|${_host}e/Left.Behind.mkv',
+        'DesiFlix Dual audio||1080|${_host}f/Film.mkv',
+        'DesiFlix Multi audio||720|${_host}g/Film.mkv',
+        'DesiFlix Hindi|hi|480|${_host}h/Film.mkv',
       ],
     );
-    expect(result.streams.first.lang, 'hi');
     expect(result.streams.first.format, 'mp4');
     expect(result.streams.first.headers, isEmpty);
   });
@@ -70,7 +83,8 @@ void main() {
     expect(result.streams.map((s) => s.url), ['${_host}f/Show.mkv']);
   });
 
-  test('a title with no Hindi file gives no streams and no error', () async {
+  test('a title with only English files still gives them, with no lang',
+      () async {
     final result = await run(
       'desiflix',
       _network([
@@ -80,7 +94,7 @@ void main() {
       const {'type': 'movie', 'id': 'tt0133093'},
     );
 
-    expect(result.streams, isEmpty);
+    expect(result.streams.map((s) => '${s.title}|${s.lang}'), ['DesiFlix|']);
   });
 
   test('an imdb id is required and a failing addon is an error', () async {
