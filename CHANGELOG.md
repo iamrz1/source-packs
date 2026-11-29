@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/iamrz1/source-packs/compare/v1.10.0...v1.11.0) (2026-11-29)
+
+
+### Features
+
+* **recipes:** add megaplay, anime HLS with sub, dub and subtitles ([#31](https://github.com/iamrz1/source-packs/issues/31)) ([2581c79](https://github.com/iamrz1/source-packs/commit/2581c7994ab5e21eb1d22932c3be5fe9646976f7))
+
 ## [1.10.0](https://github.com/iamrz1/source-packs/compare/v1.9.0...v1.10.0) (2026-11-29)
 
 
