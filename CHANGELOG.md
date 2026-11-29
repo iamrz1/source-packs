@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/iamrz1/source-packs/compare/v1.8.0...v1.9.0) (2026-11-29)
+
+
+### Features
+
+* **recipes:** add desiflix, Hindi files from the DesiFlix addon ([#27](https://github.com/iamrz1/source-packs/issues/27)) ([4781859](https://github.com/iamrz1/source-packs/commit/47818596a0006f003bb702e261d554d47c87f1af))
+
 ## [1.8.0](https://github.com/iamrz1/source-packs/compare/v1.7.0...v1.8.0) (2026-11-20)
 
 
