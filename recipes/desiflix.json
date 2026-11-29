@@ -1,0 +1,125 @@
+{
+  "id": "desiflix",
+  "name": "DesiFlix",
+  "requires": 4,
+  "description": "Hindi MKV files from the public DesiFlix addon, kept only when the file says Hindi. A hobby host, so it starts off.",
+  "rank": 105,
+  "defaultEnabled": false,
+  "audio": "multi",
+  "credits": [
+    {
+      "author": "caliboycoder",
+      "project": "DesiStremio (Stremio addon)",
+      "url": "https://github.com/caliboycoder/DesiStremio",
+      "source": "GET /stream/{type}/{id}.json, read from the live replies",
+      "license": "none stated (the addon is hosted; only the endpoint shape is used)",
+      "note": "The addon at manifest.desitvhub.eu.org answers the standard Stremio stream request with direct MKV links and needs no key. Files whose title or name does not say Hindi are dropped."
+    }
+  ],
+  "liveSamples": {
+    "movie": {
+      "type": "movie",
+      "id": "tt0133093",
+      "tmdb": "603",
+      "title": "The Matrix",
+      "year": "1999"
+    },
+    "episode": {
+      "type": "series",
+      "id": "tt0944947:1:1",
+      "tmdb": "1399",
+      "title": "Game of Thrones",
+      "year": "2011"
+    }
+  },
+  "vars": {
+    "base": "https://manifest.desitvhub.eu.org"
+  },
+  "steps": [
+    {
+      "op": "require",
+      "value": "{{id | prefix:'tt'}}",
+      "msg": "needs an imdb id"
+    },
+    {
+      "op": "set",
+      "as": "kind",
+      "value": "movie"
+    },
+    {
+      "op": "set",
+      "as": "kind",
+      "value": "series",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "get",
+      "url": "{{base}}/stream/{{kind}}/{{id}}.json",
+      "response": "json",
+      "as": "reply"
+    },
+    {
+      "op": "require",
+      "value": "{{reply.streams}}",
+      "msg": "no files for this title"
+    },
+    {
+      "op": "foreach",
+      "in": "{{reply.streams}}",
+      "as": "item",
+      "steps": [
+        {
+          "op": "require",
+          "value": "{{item.url}}",
+          "msg": "notice, not a file"
+        },
+        {
+          "op": "extract",
+          "from": "{{item.title | lower}} {{item.behaviorHints.filename | lower}}",
+          "regex": "(?:^|[^a-z])(hindi|hind|hin)(?![a-z])",
+          "as": "hindi"
+        },
+        {
+          "op": "require",
+          "value": "{{hindi}}",
+          "msg": "the file does not say Hindi"
+        },
+        {
+          "op": "extract",
+          "from": "{{item.title}}",
+          "regex": [
+            "(\\d{3,4})p",
+            "(4K)"
+          ],
+          "as": "quality"
+        },
+        {
+          "op": "extract",
+          "from": "{{item.behaviorHints.filename}}",
+          "regex": [
+            "(\\d{3,4})p",
+            "(4K)"
+          ],
+          "as": "quality",
+          "when": {
+            "value": "{{quality}}",
+            "not": true
+          }
+        },
+        {
+          "op": "emit",
+          "stream": {
+            "title": "DesiFlix Hindi",
+            "url": "{{item.url}}",
+            "format": "mp4",
+            "height": "{{quality | height}}",
+            "lang": "hi"
+          }
+        }
+      ]
+    }
+  ]
+}

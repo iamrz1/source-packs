@@ -15,6 +15,7 @@ List<Map<String, dynamic>> recipes() => [
 const _ids = [
   'allmovieland',
   'cinejoy',
+  'desiflix',
   'hdhub',
   'moviebox',
   'notorrent',
@@ -41,6 +42,7 @@ void main() {
         final credits = (r['credits'] as List).cast<Map>();
         const own = {
           'allmovieland': 'https://github.com/SaurabhKaperwan/CSX',
+          'desiflix': 'https://github.com/caliboycoder/DesiStremio',
           'hdhub': 'https://hdhub.thevolecitor.qzz.io',
           'moviebox': 'https://github.com/faisaljs/Moviebox-API',
           'notorrent': 'https://github.com/Stremio/stremio-addon-sdk',
@@ -122,13 +124,14 @@ void main() {
         'moviebox',
         'vidspark',
         'hdhub',
+        'desiflix',
         'notorrent',
         'vidcore',
         'videasy',
         'vidfast',
       ]);
       expect(pack.infos.where((i) => !i.defaultEnabled).map((i) => i.id),
-          ['hdhub', 'notorrent', 'vidcore', 'videasy', 'vidfast']);
+          ['hdhub', 'desiflix', 'notorrent', 'vidcore', 'videasy', 'vidfast']);
       expect(pack.infos.first.name, 'VidLink');
     });
 
@@ -191,6 +194,7 @@ void main() {
       expect((pack['credits'] as List).map((c) => c['author']), [
         'SaurabhKaperwan',
         'smy778',
+        'caliboycoder',
         'TheVolecitor',
         'faisaljs',
         'Stremio',
