@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/iamrz1/source-packs/compare/v1.9.0...v1.10.0) (2026-11-29)
+
+
+### Features
+
+* **recipes:** add meowtv, Hindi HLS from two MeowTV servers ([#29](https://github.com/iamrz1/source-packs/issues/29)) ([e07ea5e](https://github.com/iamrz1/source-packs/commit/e07ea5e64dedf83ab4fb1a1da12d3d526c6c844a))
+
 ## [1.9.0](https://github.com/iamrz1/source-packs/compare/v1.8.0...v1.9.0) (2026-11-29)
 
 
