@@ -1,0 +1,190 @@
+{
+  "id": "meowtv",
+  "name": "MeowTV",
+  "requires": 4,
+  "description": "Hindi HLS from two MeowTV servers. Needs a TMDB id and the enc-dec.app service. The Hindi server link expires after a few hours.",
+  "rank": 45,
+  "audio": "multi",
+  "credits": [
+    {
+      "author": "smy778",
+      "project": "EncDecEndpoints",
+      "url": "https://github.com/smy778/EncDecEndpoints",
+      "source": "samples/meowtv.py",
+      "license": "MIT",
+      "note": "The request chain follows the public sample: a single-use stream ticket, then the stream reply, which the enc-dec.app API from the same author decrypts. Only the hindi and acme servers are used; the others return the same file under another label or sit behind a block."
+    }
+  ],
+  "liveSamples": {
+    "movie": {
+      "type": "movie",
+      "id": "tt0133093",
+      "tmdb": "603",
+      "title": "The Matrix",
+      "year": "1999"
+    },
+    "episode": {
+      "type": "series",
+      "id": "tt0944947:1:1",
+      "tmdb": "1399",
+      "title": "Game of Thrones",
+      "year": "2011"
+    }
+  },
+  "vars": {
+    "site": "https://meowtv.ru",
+    "api": "https://api.meowtv.ru",
+    "enc": "https://enc-dec.app/api",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
+    "servers": [
+      "hindi",
+      "acme"
+    ]
+  },
+  "steps": [
+    {
+      "op": "set",
+      "as": "tmdbId",
+      "value": "{{tmdb | digits}}"
+    },
+    {
+      "op": "require",
+      "value": "{{tmdbId}}",
+      "msg": "no tmdb id"
+    },
+    {
+      "op": "set",
+      "as": "path",
+      "value": "movie/{{tmdbId}}"
+    },
+    {
+      "op": "set",
+      "as": "season",
+      "value": "{{id | split:':' | at:1}}",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "set",
+      "as": "episode",
+      "value": "{{id | split:':' | at:2}}",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "require",
+      "value": "{{season}}",
+      "msg": "series without season",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "require",
+      "value": "{{episode}}",
+      "msg": "series without episode",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "set",
+      "as": "path",
+      "value": "tv/{{tmdbId}}/{{season}}/{{episode}}",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "foreach",
+      "in": "{{servers}}",
+      "as": "server",
+      "steps": [
+        {
+          "op": "post",
+          "url": "{{api}}/streams/ticket",
+          "headers": {
+            "Origin": "{{site}}",
+            "Referer": "{{site}}/",
+            "User-Agent": "{{ua}}"
+          },
+          "response": "json",
+          "as": "ticket"
+        },
+        {
+          "op": "require",
+          "value": "{{ticket.ticket}}",
+          "msg": "meowtv gave no ticket"
+        },
+        {
+          "op": "get",
+          "url": "{{api}}/streams/{{path}}",
+          "query": {
+            "s": "{{server}}"
+          },
+          "headers": {
+            "Origin": "{{site}}",
+            "Referer": "{{site}}/",
+            "User-Agent": "{{ua}}",
+            "X-Stream-Ticket": "{{ticket.ticket}}"
+          },
+          "response": "json",
+          "as": "sealed"
+        },
+        {
+          "op": "post",
+          "url": "{{enc}}/dec-meowtv",
+          "body": {
+            "data": "{{sealed}}"
+          },
+          "headers": {
+            "User-Agent": "{{ua}}"
+          },
+          "response": "json",
+          "as": "dec"
+        },
+        {
+          "op": "require",
+          "value": "{{dec.result.url}}",
+          "msg": "dec-meowtv gave no link"
+        },
+        {
+          "op": "extract",
+          "from": "{{dec.result.url}}",
+          "regex": "^https://(lizer123\\.site)/",
+          "as": "blocked"
+        },
+        {
+          "op": "require",
+          "value": "{{blocked}}",
+          "not": true,
+          "msg": "that host is behind a block"
+        },
+        {
+          "op": "extract",
+          "from": "{{dec.result.url}}",
+          "regex": "[?&]Expires=(\\d{9,11})",
+          "as": "expires"
+        },
+        {
+          "op": "emit",
+          "stream": {
+            "title": "MeowTV {{server | map:hindi=Hindi,acme=Acme}}",
+            "url": "{{dec.result.url}}",
+            "format": "hls",
+            "lang": "hi",
+            "expiresAt": "{{expires}}",
+            "headers": "{{dec.result.headers}}"
+          }
+        }
+      ]
+    }
+  ]
+}
