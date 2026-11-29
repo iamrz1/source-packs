@@ -17,6 +17,7 @@ const _ids = [
   'cinejoy',
   'desiflix',
   'hdhub',
+  'megaplay',
   'meowtv',
   'moviebox',
   'notorrent',
@@ -118,6 +119,7 @@ void main() {
       expect(pack.infos.map((i) => i.id), [
         'vidlink',
         'vidzee',
+        'megaplay',
         'allmovieland',
         'meowtv',
         'vixsrc',

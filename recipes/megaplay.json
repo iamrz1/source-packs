@@ -1,0 +1,273 @@
+{
+  "id": "megaplay",
+  "name": "Megaplay",
+  "requires": 4,
+  "description": "Anime only: HLS with the original audio and an English dub, many subtitle languages. Maps the IMDb id to MyAnimeList through arm.haglund.dev, so long arc-season shows such as One Piece do not map. Needs arm.haglund.dev and enc-dec.app.",
+  "rank": 35,
+  "audio": "multi",
+  "credits": [
+    {
+      "author": "smy778",
+      "project": "EncDecEndpoints",
+      "url": "https://github.com/smy778/EncDecEndpoints",
+      "source": "samples/megaplay.py",
+      "license": "MIT",
+      "note": "The request chain follows the public sample: the player page gives a content id, getSources gives a sealed reply, and the enc-dec.app API from the same author opens it. The IMDb id is mapped to MyAnimeList ids with the public ARM service (arm.haglund.dev)."
+    }
+  ],
+  "liveSamples": {
+    "movie": {
+      "type": "movie",
+      "id": "tt5311514",
+      "tmdb": "372058",
+      "title": "Your Name.",
+      "year": "2016"
+    },
+    "episode": {
+      "type": "series",
+      "id": "tt22248376:1:1",
+      "tmdb": "209867",
+      "title": "Frieren: Beyond Journey's End",
+      "year": "2023"
+    }
+  },
+  "vars": {
+    "site": "https://megaplay.buzz",
+    "arm": "https://arm.haglund.dev/api/v2",
+    "enc": "https://enc-dec.app/api",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
+    "voices": [
+      "sub",
+      "dub"
+    ]
+  },
+  "steps": [
+    {
+      "op": "set",
+      "as": "imdb",
+      "value": "{{id | split:':' | at:0 | prefix:'tt'}}"
+    },
+    {
+      "op": "require",
+      "value": "{{imdb}}",
+      "msg": "needs an imdb id"
+    },
+    {
+      "op": "set",
+      "as": "season",
+      "value": "{{id | split:':' | at:1}}",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "set",
+      "as": "episode",
+      "value": "{{id | split:':' | at:2}}",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "set",
+      "as": "episode",
+      "value": "1",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series",
+        "not": true
+      }
+    },
+    {
+      "op": "require",
+      "value": "{{season}}",
+      "msg": "series without season",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "require",
+      "value": "{{season}}",
+      "equals": "0",
+      "not": true,
+      "msg": "specials are not mapped",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "require",
+      "value": "{{episode}}",
+      "msg": "series without episode",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "get",
+      "url": "{{arm}}/imdb",
+      "query": {
+        "id": "{{imdb}}",
+        "include": "myanimelist,thetvdb-season,media"
+      },
+      "headers": {
+        "User-Agent": "{{ua}}"
+      },
+      "response": "json",
+      "as": "rows"
+    },
+    {
+      "op": "tryEach",
+      "in": "{{rows}}",
+      "as": "row",
+      "steps": [
+        {
+          "op": "require",
+          "value": "{{row.myanimelist}}",
+          "msg": "no MyAnimeList id"
+        },
+        {
+          "op": "require",
+          "value": "{{row.media}}",
+          "equals": "MOVIE",
+          "msg": "not the movie entry",
+          "when": {
+            "value": "{{type}}",
+            "equals": "series",
+            "not": true
+          }
+        },
+        {
+          "op": "require",
+          "value": "{{row.thetvdb-season}}",
+          "equals": "{{season}}",
+          "msg": "another season",
+          "when": {
+            "value": "{{type}}",
+            "equals": "series"
+          }
+        },
+        {
+          "op": "foreach",
+          "in": "{{voices}}",
+          "as": "voice",
+          "steps": [
+            {
+              "op": "get",
+              "url": "{{site}}/stream/mal/{{row.myanimelist}}/{{episode}}/{{voice}}",
+              "headers": {
+                "Origin": "{{site}}",
+                "Referer": "{{site}}/",
+                "User-Agent": "{{ua}}"
+              },
+              "as": "page"
+            },
+            {
+              "op": "extract",
+              "from": "{{page}}",
+              "regex": "<title>File (\\d+) - MegaPlay</title>",
+              "as": "contentId"
+            },
+            {
+              "op": "require",
+              "value": "{{contentId}}",
+              "msg": "no such episode"
+            },
+            {
+              "op": "get",
+              "url": "{{site}}/stream/getSources",
+              "query": {
+                "id": "{{contentId}}",
+                "platform": "OTHER"
+              },
+              "headers": {
+                "Origin": "{{site}}",
+                "Referer": "{{site}}/",
+                "User-Agent": "{{ua}}",
+                "X-Requested-With": "XMLHttpRequest"
+              },
+              "response": "json",
+              "as": "sources"
+            },
+            {
+              "op": "require",
+              "value": "{{sources.enc}}",
+              "msg": "megaplay gave no sources"
+            },
+            {
+              "op": "post",
+              "url": "{{enc}}/dec-megaplay",
+              "body": {
+                "text": "{{sources.enc}}"
+              },
+              "headers": {
+                "User-Agent": "{{ua}}"
+              },
+              "response": "json",
+              "as": "dec"
+            },
+            {
+              "op": "require",
+              "value": "{{dec.result.file}}",
+              "msg": "dec-megaplay gave no link"
+            },
+            {
+              "op": "emit",
+              "stream": {
+                "title": "Megaplay {{voice | capitalize}}",
+                "url": "{{dec.result.file}}",
+                "format": "hls",
+                "lang": "{{voice | map:sub=original,dub=en}}",
+                "headers": {
+                  "Referer": "{{site}}/",
+                  "User-Agent": "{{ua}}"
+                }
+              }
+            },
+            {
+              "op": "foreach",
+              "in": "{{sources.tracks}}",
+              "as": "track",
+              "steps": [
+                {
+                  "op": "require",
+                  "value": "{{track.kind}}",
+                  "equals": "captions",
+                  "msg": "not a subtitle"
+                },
+                {
+                  "op": "extract",
+                  "from": "{{track.label | lower | map:arabic=ar,english=en,french=fr,german=de,italian=it,japanese=ja,portuguese=pt,russian=ru,spanish=es}}",
+                  "regex": "^([a-z]{2})$",
+                  "as": "code"
+                },
+                {
+                  "op": "emit",
+                  "subtitle": {
+                    "url": "{{track.file}}",
+                    "lang": {
+                      "$first": [
+                        "{{code}}",
+                        "{{track.label}}"
+                      ]
+                    },
+                    "headers": {
+                      "Referer": "{{site}}/",
+                      "User-Agent": "{{ua}}"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
