@@ -4,7 +4,6 @@
   "requires": 4,
   "description": "Anime only: HLS with the original audio and an English dub, many subtitle languages. Maps the IMDb id to MyAnimeList through arm.haglund.dev, so long arc-season shows such as One Piece do not map. Needs arm.haglund.dev and enc-dec.app.",
   "rank": 35,
-  "audio": "multi",
   "credits": [
     {
       "author": "smy778",

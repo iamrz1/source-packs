@@ -25,7 +25,7 @@ An app lists its sources from the recipes, so it needs no code per source. Five 
 - `description` (optional): one plain sentence under the name.
 - `rank` (optional, a whole number): the default order. Lower comes first. A recipe without one comes after every ranked one, ordered by id.
 - `defaultEnabled` (optional, true or false): whether the source starts on. Default `true`. The user can switch it either way; a choice the user made is never overwritten by the pack.
-- `audio` (optional, `"multi"` or `"english"`): `multi` means the source offers several audio languages for one title; `english` is the default. An app whose user prefers a language other than English should look for a link in that language among the `multi` sources first, and only then fall back to the usual order.
+- `audio` (optional, `"multi"` or `"english"`): `multi` means the source offers several audio languages for one title; `english` is the default. An app whose user prefers a language other than English should look for a link in that language among the `multi` sources first, and only then fall back to the usual order. Set `multi` only for a source that offers a choice of languages for one title. Leave it out for a source with one fixed dub or one original audio plus one dub: an absent `audio` reads as `english`, and the app's walk for another language does not ask it first.
 
 `Pack.infos` returns these as `RecipeInfo` objects (with `audio` and `multilang`), already sorted by `rank`, then id.
 
