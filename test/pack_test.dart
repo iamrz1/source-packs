@@ -118,11 +118,11 @@ void main() {
 
       expect(pack.infos.map((i) => i.id), [
         'vidlink',
+        'vidzee',
+        'desiflix',
+        'hdhub',
         'allmovieland',
         'meowtv',
-        'hdhub',
-        'desiflix',
-        'vidzee',
         'megaplay',
         'vixsrc',
         'cinejoy',
