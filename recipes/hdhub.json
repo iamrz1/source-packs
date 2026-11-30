@@ -3,7 +3,7 @@
   "name": "HdHub",
   "requires": 4,
   "description": "MKV files from the public HdHub addon, Hindi files first, marked Hindi only when the file says so",
-  "rank": 100,
+  "rank": 23,
   "audio": "multi",
   "credits": [
     {

@@ -3,7 +3,7 @@
   "name": "DesiFlix",
   "requires": 4,
   "description": "Direct MKV files from the public DesiFlix addon, marked Hindi only when the file name says so",
-  "rank": 105,
+  "rank": 24,
   "audio": "multi",
   "credits": [
     {
