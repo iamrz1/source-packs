@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.1](https://github.com/iamrz1/source-packs/compare/v1.11.0...v1.11.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **recipes:** turn desiflix and hdhub on by default and keep all their files ([#33](https://github.com/iamrz1/source-packs/issues/33)) ([58cb0d1](https://github.com/iamrz1/source-packs/commit/58cb0d169ccadfb6a82362a8c15b1348011c1d54))
+
 ## [1.11.0](https://github.com/iamrz1/source-packs/compare/v1.10.0...v1.11.0) (2026-11-29)
 
 
