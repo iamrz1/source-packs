@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.2](https://github.com/iamrz1/source-packs/compare/v1.11.1...v1.11.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **recipes:** list vidzee Hindi before v6 Hindi and rank the Hindi sources after vidlink ([#35](https://github.com/iamrz1/source-packs/issues/35)) ([11f3254](https://github.com/iamrz1/source-packs/commit/11f3254c08d11b9bec840fbca6dc7fe745ebe612))
+* **recipes:** put vidzee first and meowtv last among the Hindi sources ([#37](https://github.com/iamrz1/source-packs/issues/37)) ([89b4aa9](https://github.com/iamrz1/source-packs/commit/89b4aa983757aac1ea64f0675686474501e8d093))
+
 ## [1.11.1](https://github.com/iamrz1/source-packs/compare/v1.11.0...v1.11.1) (2026-11-30)
 
 
