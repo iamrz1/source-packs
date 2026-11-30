@@ -3,7 +3,7 @@
   "name": "MeowTV",
   "requires": 4,
   "description": "Hindi HLS from two MeowTV servers. Needs a TMDB id and the enc-dec.app service. The Hindi server link expires after a few hours.",
-  "rank": 45,
+  "rank": 22,
   "audio": "multi",
   "credits": [
     {
