@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.4](https://github.com/iamrz1/source-packs/compare/v1.11.3...v1.11.4) (2026-11-30)
+
+
+### Bug Fixes
+
+* **recipes:** mark every desiflix link as Hindi and label hdhub FSL v2 links ([#40](https://github.com/iamrz1/source-packs/issues/40)) ([4267b31](https://github.com/iamrz1/source-packs/commit/4267b31d192c9f13f0b6a4a09e85954f55f5ae48))
+
 ## [1.11.3](https://github.com/iamrz1/source-packs/compare/v1.11.2...v1.11.3) (2026-11-30)
 
 
