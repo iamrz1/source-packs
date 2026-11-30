@@ -12,7 +12,7 @@
       "url": "https://hdhub.thevolecitor.qzz.io",
       "source": "GET /{config}/stream/{type}/{id}.json, read from the live replies",
       "license": "none stated (hosted service; its code is not public, so only the endpoint shape is used)",
-      "note": "The addon answers the standard Stremio stream request. The config segment is the base64 of {\"torbox\":\"unset\",\"qualities\":\"2160p,1080p,720p\",\"sort\":\"desc\"}. Only direct file links on PixelDrain and the signed R2 host are kept; the HubCloud links end on a third-party worker that refused every request. No file is dropped for its language, since the labels are unreliable. For each host and quality a file whose description says Hindi is taken first, and any other file only when there is none."
+      "note": "The addon answers the standard Stremio stream request. The config segment is the base64 of {\"torbox\":\"unset\",\"qualities\":\"2160p,1080p,720p\",\"sort\":\"desc\"}. Only direct file links on PixelDrain and the signed R2 host are kept, and the R2 links tagged [FSL] are skipped (their Cloudflare account answers 403 NotEntitled; the [FSLv2] ones play); the HubCloud links end on a third-party worker that refused every request. No file is dropped for its language, since the labels are unreliable. For each host and quality a file whose description says Hindi is taken first, and any other file only when there is none."
     }
   ],
   "liveSamples": {
@@ -145,6 +145,18 @@
                       "value": "{{found}}",
                       "equals": "{{host}}",
                       "msg": "another host"
+                    },
+                    {
+                      "op": "extract",
+                      "from": "{{item.description | lower}}",
+                      "regex": "^(\\[fsl\\])",
+                      "as": "oldFsl"
+                    },
+                    {
+                      "op": "require",
+                      "value": "{{oldFsl}}",
+                      "not": true,
+                      "msg": "the old FSL links sit on a disabled R2 account"
                     },
                     {
                       "op": "extract",
