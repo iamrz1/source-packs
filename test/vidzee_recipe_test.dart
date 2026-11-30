@@ -97,4 +97,32 @@ void main() {
     expect(result.streams.first.headers['Referer'], 'https://cdn/');
     expect(result.streams.first.headers.containsKey('Origin'), isFalse);
   });
+
+  test('the language list Hindi comes before the v6 Hindi server', () async {
+    final result = await run(
+      'vidzee',
+      (Seen r) {
+        if (r.url.path.startsWith('/streams/languages/')) {
+          return okJson({
+            'languages': ['Hindi'],
+          });
+        }
+        final server = r.url.queryParameters['s'] ?? '';
+        if (server == 'dcloud' || server == 'tik') return status(502);
+        final language = server.split(':').last;
+        return okJson({
+          'language': language,
+          'url': 'https://cdn/$server.m3u8',
+          'headers': {},
+        });
+      },
+      const {'type': 'movie', 'id': 'tt0133093', 'tmdb': '603'},
+    );
+
+    expect(result.streams.map((s) => s.title), [
+      'VidZee v6:English',
+      'VidZee Hindi',
+      'VidZee v6:Hindi',
+    ]);
+  });
 }
