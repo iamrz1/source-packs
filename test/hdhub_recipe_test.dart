@@ -3,8 +3,10 @@ import 'package:test/test.dart';
 import 'support.dart';
 
 // hdhub: a Stremio stream request answers a list of file links. Only direct
-// PixelDrain and signed R2 files whose description says Hindi are kept, one per
-// host and quality, and an episode request keeps only the matching SxxEyy.
+// PixelDrain and signed R2 files are kept, one per host and quality. A file
+// whose description says Hindi is taken first and marked Hindi; another file
+// is taken only when none says Hindi, with no language claim. An episode
+// request keeps only the matching SxxEyy.
 
 const _drain = 'https://pixeldrain.dev/api/file/';
 const _r2 = 'https://abc123.r2.cloudflarestorage.com/f.mkv?X-Amz-Signature=x';
@@ -30,7 +32,7 @@ Handler _network(List<Map<String, dynamic>> streams, [List<Uri>? seen]) =>
     };
 
 void main() {
-  test('keeps one Hindi file per host and quality and drops the rest',
+  test('takes a Hindi file first per host and quality, else any file',
       () async {
     final seen = <Uri>[];
     final result = await run(
@@ -42,6 +44,8 @@ void main() {
           'externalUrl': 'https://x/donation.html',
           'url': '',
         },
+        _file('HdHub 1080p', '${_drain}A0', 'Film.2023.1080p.English.mkv',
+            'English'),
         _file(
             'HdHub 1080p', '${_drain}A1', 'Film.2023.1080p.Hindi.mkv', 'Hindi',
             size: 5000),
@@ -50,6 +54,7 @@ void main() {
         _file('HdHub 720p', '${_drain}A3', 'Film.2023.720p.English.mkv',
             'English'),
         _file('HdHub 720p', '${_drain}A4', 'Film.2023.720p.Hin.Eng.mkv', ''),
+        _file('HdHub 4K', '${_drain}A5', 'Film.2023.2160p.Dual.mkv', 'Dual'),
         _file('4KHDHub 4K', _r2, 'Film.2023.2160p.mkv', 'Hindi'),
         _file('HdHub 1080p', 'https://pixel.hubcloud.mov/?id=a::b',
             'Film.2023.1080p.Hindi.mkv', 'Hindi'),
@@ -60,16 +65,18 @@ void main() {
     expect(result.error, isNull);
     expect(seen.single.path, endsWith('/stream/movie/tt0133093.json'));
     expect(
-      result.streams.map((s) => '${s.title}:${s.height}:${s.url}').toList(),
+      result.streams
+          .map((s) => '${s.title}|${s.lang}|${s.height}|${s.url}')
+          .toList(),
       [
-        'HdHub PixelDrain Hindi:1080:${_drain}A1',
-        'HdHub PixelDrain Hindi:720:${_drain}A4',
-        'HdHub FSL Hindi:2160:$_r2',
+        'HdHub PixelDrain||2160|${_drain}A5',
+        'HdHub PixelDrain Hindi|hi|1080|${_drain}A1',
+        'HdHub PixelDrain Hindi|hi|720|${_drain}A4',
+        'HdHub FSL Hindi|hi|2160|$_r2',
       ],
     );
-    expect(result.streams.first.lang, 'hi');
     expect(result.streams.first.format, 'mp4');
-    expect(result.streams.first.size, 5000);
+    expect(result.streams[1].size, 5000);
     expect(result.streams.first.headers, isEmpty);
   });
 
@@ -154,7 +161,8 @@ void main() {
     expect(result.streams.map((s) => s.url), ['${_drain}F1']);
   });
 
-  test('a title with no Hindi file gives no streams', () async {
+  test('a title with no Hindi file still gives its file, with no lang',
+      () async {
     final result = await run(
       'hdhub',
       _network([
@@ -164,7 +172,10 @@ void main() {
       const {'type': 'movie', 'id': 'tt0133093'},
     );
 
-    expect(result.streams, isEmpty);
+    expect(
+      result.streams.map((s) => '${s.title}|${s.lang}|${s.url}'),
+      ['HdHub PixelDrain||${_drain}D1'],
+    );
   });
 
   test('an imdb id is required and a failing addon is an error', () async {

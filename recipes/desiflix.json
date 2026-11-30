@@ -2,9 +2,8 @@
   "id": "desiflix",
   "name": "DesiFlix",
   "requires": 4,
-  "description": "Hindi MKV files from the public DesiFlix addon, kept only when the file says Hindi. A hobby host, so it starts off.",
+  "description": "Direct MKV files from the public DesiFlix addon, marked Hindi only when the file name says so",
   "rank": 105,
-  "defaultEnabled": false,
   "audio": "multi",
   "credits": [
     {
@@ -13,7 +12,7 @@
       "url": "https://github.com/caliboycoder/DesiStremio",
       "source": "GET /stream/{type}/{id}.json, read from the live replies",
       "license": "none stated (the addon is hosted; only the endpoint shape is used)",
-      "note": "The addon at manifest.desitvhub.eu.org answers the standard Stremio stream request with direct MKV links and needs no key. Files whose title or name does not say Hindi are dropped."
+      "note": "The addon at manifest.desitvhub.eu.org answers the standard Stremio stream request with direct MKV links and needs no key. Language labels in the file names are unreliable, so no file is dropped for its language. A file is marked Hindi only when its title or name has the whole word hindi, hind or hin, and Dual or Multi in the name is shown in the stream title without a language claim."
     }
   ],
   "liveSamples": {
@@ -83,9 +82,44 @@
           "as": "hindi"
         },
         {
-          "op": "require",
-          "value": "{{hindi}}",
-          "msg": "the file does not say Hindi"
+          "op": "extract",
+          "from": "{{item.title | lower}} {{item.behaviorHints.filename | lower}}",
+          "regex": "(?:^|[^a-z])(dual|multi)(?:[ ._-]?audio)?(?![a-z])",
+          "as": "dual"
+        },
+        {
+          "op": "set",
+          "as": "mark",
+          "value": ""
+        },
+        {
+          "op": "set",
+          "as": "mark",
+          "value": "{{dual | map:dual=Dual audio,multi=Multi audio}}",
+          "when": {
+            "value": "{{dual}}"
+          }
+        },
+        {
+          "op": "set",
+          "as": "mark",
+          "value": "Hindi",
+          "when": {
+            "value": "{{hindi}}"
+          }
+        },
+        {
+          "op": "set",
+          "as": "audio",
+          "value": ""
+        },
+        {
+          "op": "set",
+          "as": "audio",
+          "value": "hi",
+          "when": {
+            "value": "{{hindi}}"
+          }
         },
         {
           "op": "extract",
@@ -112,11 +146,17 @@
         {
           "op": "emit",
           "stream": {
-            "title": "DesiFlix Hindi",
+            "title": {
+              "$join": [
+                "DesiFlix",
+                "{{mark}}"
+              ],
+              "sep": " "
+            },
             "url": "{{item.url}}",
             "format": "mp4",
             "height": "{{quality | height}}",
-            "lang": "hi"
+            "lang": "{{audio}}"
           }
         }
       ]

@@ -135,7 +135,7 @@ void main() {
         'vidfast',
       ]);
       expect(pack.infos.where((i) => !i.defaultEnabled).map((i) => i.id),
-          ['hdhub', 'desiflix', 'notorrent', 'vidcore', 'videasy', 'vidfast']);
+          ['notorrent', 'vidcore', 'videasy', 'vidfast']);
       expect(pack.infos.first.name, 'VidLink');
     });
 
