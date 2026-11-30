@@ -3,7 +3,7 @@
   "name": "AllMovieLand",
   "requires": 4,
   "description": "HLS from the Hindi voice track of the AllMovieLand player, only for titles that list a Hindi voice",
-  "rank": 21,
+  "rank": 24,
   "audio": "multi",
   "credits": [
     {
