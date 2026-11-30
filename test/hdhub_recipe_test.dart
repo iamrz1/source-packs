@@ -178,6 +178,29 @@ void main() {
     );
   });
 
+  test('skips [FSL] links and titles [FSLv2] links FSL v2', () async {
+    Map<String, dynamic> fsl(String tag, String hash, String language) => {
+          'name': 'HdHub 1080p',
+          'description': '$tag [💾 1 GB] Film.1080p.mkv\n$language\nr2 | x',
+          'url':
+              'https://$hash.r2.cloudflarestorage.com/f.mkv?X-Amz-Signature=x',
+          'behaviorHints': {'videoSize': 1000},
+        };
+    final result = await run(
+      'hdhub',
+      _network([
+        fsl('[FSL]', 'aaa111', 'Hindi'),
+        fsl('[FSLv2]', 'bbb222', 'Hindi'),
+      ]),
+      const {'type': 'movie', 'id': 'tt0133093'},
+    );
+
+    expect(
+      result.streams.map((s) => '${s.title}|${s.url.split('/')[2]}'),
+      ['HdHub FSL v2 Hindi|bbb222.r2.cloudflarestorage.com'],
+    );
+  });
+
   test('an imdb id is required and a failing addon is an error', () async {
     final noId = await run('hdhub', _network([]), const {
       'type': 'movie',

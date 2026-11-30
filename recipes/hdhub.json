@@ -12,7 +12,7 @@
       "url": "https://hdhub.thevolecitor.qzz.io",
       "source": "GET /{config}/stream/{type}/{id}.json, read from the live replies",
       "license": "none stated (hosted service; its code is not public, so only the endpoint shape is used)",
-      "note": "The addon answers the standard Stremio stream request. The config segment is the base64 of {\"torbox\":\"unset\",\"qualities\":\"2160p,1080p,720p\",\"sort\":\"desc\"}. Only direct file links on PixelDrain and the signed R2 host are kept, and the R2 links tagged [FSL] are skipped (their Cloudflare account answers 403 NotEntitled; the [FSLv2] ones play); the HubCloud links end on a third-party worker that refused every request. No file is dropped for its language, since the labels are unreliable. For each host and quality a file whose description says Hindi is taken first, and any other file only when there is none."
+      "note": "The addon answers the standard Stremio stream request. The config segment is the base64 of {\"torbox\":\"unset\",\"qualities\":\"2160p,1080p,720p\",\"sort\":\"desc\"}. Only direct file links on PixelDrain and the signed R2 host are kept, and the R2 links tagged [FSL] are skipped (their Cloudflare account answers 403 NotEntitled) and the [FSLv2] ones are titled FSL v2 (their signed links last 5 or 8 hours from X-Amz-Date, and the addon may serve a cached one that has already expired); the HubCloud links end on a third-party worker that refused every request. No file is dropped for its language, since the labels are unreliable. For each host and quality a file whose description says Hindi is taken first, and any other file only when there is none."
     }
   ],
   "liveSamples": {
@@ -160,6 +160,25 @@
                     },
                     {
                       "op": "extract",
+                      "from": "{{item.description | lower}}",
+                      "regex": "^(\\[fslv2\\])",
+                      "as": "v2"
+                    },
+                    {
+                      "op": "set",
+                      "as": "ver",
+                      "value": ""
+                    },
+                    {
+                      "op": "set",
+                      "as": "ver",
+                      "value": "v2",
+                      "when": {
+                        "value": "{{v2}}"
+                      }
+                    },
+                    {
+                      "op": "extract",
                       "from": "{{item.name}}",
                       "regex": [
                         "(\\d{3,4})p",
@@ -250,6 +269,7 @@
                         "title": {
                           "$join": [
                             "HdHub {{host | map:pixeldrain=PixelDrain,r2=FSL}}",
+                            "{{ver}}",
                             "{{mark}}"
                           ],
                           "sep": " "
@@ -285,6 +305,7 @@
                             "title": {
                               "$join": [
                                 "HdHub {{host | map:pixeldrain=PixelDrain,r2=FSL}}",
+                                "{{ver}}",
                                 "{{mark}}"
                               ],
                               "sep": " "

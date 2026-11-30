@@ -3,8 +3,9 @@ import 'package:test/test.dart';
 import 'support.dart';
 
 // desiflix: a Stremio stream request answers a list of direct MKV links. Every
-// file is kept. A file is marked Hindi only when its own title or name says so;
-// Dual or Multi is shown in the title with no language claim.
+// file is kept and carries lang hi (the addon is Hindi-focused). The title says
+// Hindi only when the file's own title or name does; Dual or Multi is shown
+// as it is.
 
 const _host = 'https://fyvio.example/dl/';
 
@@ -22,7 +23,8 @@ Handler _network(List<Map<String, dynamic>> streams, [List<Uri>? seen]) =>
     };
 
 void main() {
-  test('keeps every file and marks only what the file itself says', () async {
+  test('keeps every file, all lang hi, and titles only what the file says',
+      () async {
     final seen = <Uri>[];
     final result = await run(
       'desiflix',
@@ -56,11 +58,11 @@ void main() {
       [
         'DesiFlix Hindi|hi|1080|${_host}a/Film.mkv',
         'DesiFlix Hindi|hi|720|${_host}b/Film.mkv',
-        'DesiFlix||480|${_host}c/Film.mkv',
+        'DesiFlix|hi|480|${_host}c/Film.mkv',
         'DesiFlix Hindi|hi|360|${_host}d/Film.mkv',
-        'DesiFlix||1080|${_host}e/Left.Behind.mkv',
-        'DesiFlix Dual audio||1080|${_host}f/Film.mkv',
-        'DesiFlix Multi audio||720|${_host}g/Film.mkv',
+        'DesiFlix|hi|1080|${_host}e/Left.Behind.mkv',
+        'DesiFlix Dual audio|hi|1080|${_host}f/Film.mkv',
+        'DesiFlix Multi audio|hi|720|${_host}g/Film.mkv',
         'DesiFlix Hindi|hi|480|${_host}h/Film.mkv',
       ],
     );
@@ -83,8 +85,7 @@ void main() {
     expect(result.streams.map((s) => s.url), ['${_host}f/Show.mkv']);
   });
 
-  test('a title with only English files still gives them, with no lang',
-      () async {
+  test('a title with only English files still gives them, as hi', () async {
     final result = await run(
       'desiflix',
       _network([
@@ -94,7 +95,7 @@ void main() {
       const {'type': 'movie', 'id': 'tt0133093'},
     );
 
-    expect(result.streams.map((s) => '${s.title}|${s.lang}'), ['DesiFlix|']);
+    expect(result.streams.map((s) => '${s.title}|${s.lang}'), ['DesiFlix|hi']);
   });
 
   test('an imdb id is required and a failing addon is an error', () async {
