@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.3](https://github.com/iamrz1/source-packs/compare/v1.11.2...v1.11.3) (2026-11-30)
+
+
+### Bug Fixes
+
+* **recipes:** skip disabled hdhub FSL links and drop multi-language from megaplay and notorrent ([#38](https://github.com/iamrz1/source-packs/issues/38)) ([331e576](https://github.com/iamrz1/source-packs/commit/331e57641348bb421e2864dbea2e07748cb66deb))
+
 ## [1.11.2](https://github.com/iamrz1/source-packs/compare/v1.11.1...v1.11.2) (2026-11-30)
 
 
