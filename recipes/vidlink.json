@@ -1,8 +1,8 @@
 {
   "id": "vidlink",
   "name": "VidLink",
-  "requires": 2,
-  "description": "MP4 files up to 1080p HEVC, many subtitles",
+  "requires": 4,
+  "description": "MP4 files up to 2160p when the title has them, otherwise HEVC DASH, many subtitles.",
   "rank": 20,
   "credits": [
     {
@@ -109,9 +109,54 @@
       "as": "r"
     },
     {
+      "op": "extract",
+      "from": "{{r.stream.qualities}}",
+      "regex": "url: (?!\\S*fzmovies)(https?://[^\\s,}]+)[,}]",
+      "as": "hasFile"
+    },
+    {
+      "op": "get",
+      "url": "{{site}}{{path}}",
+      "response": "json",
+      "as": "r",
+      "headers": {
+        "X-Playback-Environment": "dash-hevc"
+      },
+      "when": {
+        "value": "{{hasFile}}",
+        "not": true
+      }
+    },
+    {
+      "op": "extract",
+      "from": "{{r.stream.qualities}}",
+      "regex": "url: (?!\\S*fzmovies)(https?://[^\\s,}]+)[,}]",
+      "as": "usable"
+    },
+    {
       "op": "require",
-      "value": "{{r.stream.qualities}}",
-      "msg": "vidlink returned no streams"
+      "value": {
+        "$first": [
+          "{{r.stream.playlist}}",
+          "{{usable}}"
+        ]
+      },
+      "msg": "vidlink returned no usable stream"
+    },
+    {
+      "op": "emit",
+      "when": {
+        "value": "{{r.stream.playlist}}"
+      },
+      "stream": {
+        "title": "VidLink - Original audio",
+        "url": "{{r.stream.playlist}}",
+        "format": "dash",
+        "expiresAt": "{{r.stream.expiresAt}}",
+        "headers": {
+          "Cookie": "{{r.stream.playlistHeaders.Cookie}}"
+        }
+      }
     },
     {
       "op": "foreach",
@@ -119,16 +164,26 @@
       "as": "q",
       "steps": [
         {
+          "op": "extract",
+          "from": "{{q.value.url}}",
+          "regex": "^(?!.*fzmovies)(\\S+)$",
+          "as": "file"
+        },
+        {
           "op": "emit",
           "stream": {
             "title": "VidLink - Original audio",
-            "url": "{{q.value.url}}",
+            "url": "{{file}}",
             "format": "mp4",
             "height": "{{q.key | height}}",
             "headers": {}
           }
         }
-      ]
+      ],
+      "when": {
+        "value": "{{r.stream.playlist}}",
+        "not": true
+      }
     },
     {
       "op": "foreach",
