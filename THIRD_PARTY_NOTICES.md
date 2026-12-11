@@ -1,6 +1,6 @@
 # Third-party notices
 
-The request chains in `recipes/`, except `moviebox`, `vidfast` and `111movies` (which use no third-party code), follow the public samples in
+The request chains in `recipes/`, except `moviebox`, `vidfast`, `111movies` and `vidsrc` (which use no third-party code), follow the public samples in
 [smy778/EncDecEndpoints](https://github.com/smy778/EncDecEndpoints)
 (`samples/vidcore.py`, `samples/videasy.py`, `samples/vidup.py`, `samples/meowtv.py`, `samples/megaplay.py`). The crypto
 those chains need is done by the `enc-dec.app` API, which that repository

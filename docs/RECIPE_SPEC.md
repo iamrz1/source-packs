@@ -15,7 +15,7 @@ A recipe is a JSON object:
 }
 ```
 
-`id` is lower case (letters, digits, `-` and `_`) and names the file. `requires` (optional) is the runtime level the recipe needs; a runtime with a lower `recipeRuntimeLevel` refuses the recipe. Level 2 added the `entries` filter, `bodyEncoding` and the `base64url` response. Level 3 added `headersAs`. Level 4 added the stream fields `expiresAt`, `lang` and `size`; a recipe that emits them sets `"requires": 4`, and `validateRecipe` reports one that does not. Level 5 added the `sniff` step, which needs a web view in the app; a recipe that uses it sets `"requires": 5`, and `validateRecipe` reports one that does not. `credits` is required: say where the steps come from. `liveSamples` (optional) replaces the sample movie and episode that `dart run bin/pack.dart live` runs, for a site that only has some titles. `vars` are visible to every step. The app adds its inputs (`type`, `id`, `tmdb`, `title`, `year`, ...) on top.
+`id` is lower case (letters, digits, `-` and `_`) and names the file. `requires` (optional) is the runtime level the recipe needs; a runtime with a lower `recipeRuntimeLevel` refuses the recipe. Level 2 added the `entries` filter, `bodyEncoding` and the `base64url` response. Level 3 added `headersAs`. Level 4 added the stream fields `expiresAt`, `lang` and `size`; a recipe that emits them sets `"requires": 4`, and `validateRecipe` reports one that does not. Level 5 added the `sniff` step, which needs a web view in the app, and the stream field `carryQuery`; a recipe that uses either sets `"requires": 5`, and `validateRecipe` reports one that does not. `credits` is required: say where the steps come from. `liveSamples` (optional) replaces the sample movie and episode that `dart run bin/pack.dart live` runs, for a site that only has some titles. `vars` are visible to every step. The app adds its inputs (`type`, `id`, `tmdb`, `title`, `year`, ...) on top.
 
 ## Metadata
 
@@ -29,7 +29,7 @@ An app lists its sources from the recipes, so it needs no code per source. Five 
 
 `Pack.infos` returns these as `RecipeInfo` objects (with `audio` and `multilang`), already sorted by `rank`, then id.
 
-Ranks share one scale with the one source an app builds in: 10 is Torrentio with Real-Debrid. Recipes start at 20 and go up in steps of 10, so a new recipe fits between two others without renumbering. The current ranks are vidlink 20, then vidzee 21 and the other Hindi sources desiflix 22, hdhub 23, allmovieland 24 and meowtv 25, then megaplay 35, vixsrc 50, cinejoy 60, vidup 70, moviebox 80, then the two that load a page in a web view, vidfast 85 and 111movies 86, then vidspark 90, then the ones that start off: notorrent 110, vidcore 120 and videasy 130. A source that needs a web view is slow (usually 5 to 25 seconds), so it goes after every plain HTTP source that starts on. A source that starts off goes after every one that starts on. A recipe that should come last uses 150 or more.
+Ranks share one scale with the one source an app builds in: 10 is Torrentio with Real-Debrid. Recipes start at 20 and go up in steps of 10, so a new recipe fits between two others without renumbering. The current ranks are vidlink 20, then vidzee 21 and the other Hindi sources desiflix 22, hdhub 23, allmovieland 24 and meowtv 25, then megaplay 35, vixsrc 50, cinejoy 60, vidup 70, moviebox 80, then the three that load a page in a web view, vidfast 85, 111movies 86 and vidsrc 87, then vidspark 90, then the ones that start off: notorrent 110, vidcore 120 and videasy 130. A source that needs a web view is slow (usually 5 to 25 seconds), so it goes after every plain HTTP source that starts on. A source that starts off goes after every one that starts on. A recipe that should come last uses 150 or more.
 
 These fields are plain top-level keys, so they need no new runtime level. A runtime that does not know them ignores them: it reads only `id`, `requires`, `vars` and `steps`, and `validateRecipe` does not reject unknown keys. A wrong type is reported by `validateRecipe` and is read as absent by `RecipeInfo`.
 
@@ -84,6 +84,10 @@ A stream has `title`, `url`, `height` (a number or nothing), `format` (optional:
 - `expiresAt`: when the link stops working, in unix seconds (a number or numeric text). An app may run the recipe again shortly before this time to get a fresh link.
 - `lang`: the audio language as a two-letter ISO 639-1 code (`en`), `original` when the source says the audio is the original one, or empty when unknown. Anything else is read as empty. An app uses it to put the audio a user wants first.
 - `size`: the file size in bytes, when the source states it. Streams with the same `title` are one server at several qualities. A subtitle has `url`, `lang` and `headers`; a url already emitted is dropped.
+
+Level 5 adds one more optional stream field:
+
+- `carryQuery` (`true` or `false`, default `false`): the player must append the query string of the stream `url` to every request it makes to the same host that has no query of its own. Set it for an HLS stream whose playlists use relative URIs (so a player drops the query when it resolves them) and whose host answers 401 to a child request that lacks the token, for example a master at `https://host/plp/<id>?token=...` with variants at `/plp/<id>/<hash>`. Leave it off otherwise. A request that already has a query keeps it. The app reads it as `RecipeStream.carryQuery`. It came in with the `sniff` step, so it is part of level 5.
 
 ### What a recipe must emit for quality
 
