@@ -1,8 +1,8 @@
 {
   "id": "vidlink",
   "name": "VidLink",
-  "requires": 2,
-  "description": "MP4 files up to 1080p HEVC, many subtitles",
+  "requires": 4,
+  "description": "Adaptive DASH (HEVC) up to the size the title offers, many subtitles.",
   "rank": 20,
   "credits": [
     {
@@ -106,12 +106,35 @@
       "op": "get",
       "url": "{{site}}{{path}}",
       "response": "json",
-      "as": "r"
+      "as": "r",
+      "headers": {
+        "X-Playback-Environment": "dash-hevc"
+      }
     },
     {
       "op": "require",
-      "value": "{{r.stream.qualities}}",
+      "value": {
+        "$first": [
+          "{{r.stream.playlist}}",
+          "{{r.stream.qualities}}"
+        ]
+      },
       "msg": "vidlink returned no streams"
+    },
+    {
+      "op": "emit",
+      "when": {
+        "value": "{{r.stream.playlist}}"
+      },
+      "stream": {
+        "title": "VidLink - Original audio",
+        "url": "{{r.stream.playlist}}",
+        "format": "dash",
+        "expiresAt": "{{r.stream.expiresAt}}",
+        "headers": {
+          "Cookie": "{{r.stream.playlistHeaders.Cookie}}"
+        }
+      }
     },
     {
       "op": "foreach",
@@ -119,16 +142,26 @@
       "as": "q",
       "steps": [
         {
+          "op": "extract",
+          "from": "{{q.value.url}}",
+          "regex": "^(?!.*fzmovies)(\\S+)$",
+          "as": "file"
+        },
+        {
           "op": "emit",
           "stream": {
             "title": "VidLink - Original audio",
-            "url": "{{q.value.url}}",
+            "url": "{{file}}",
             "format": "mp4",
             "height": "{{q.key | height}}",
             "headers": {}
           }
         }
-      ]
+      ],
+      "when": {
+        "value": "{{r.stream.playlist}}",
+        "not": true
+      }
     },
     {
       "op": "foreach",
