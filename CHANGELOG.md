@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.1](https://github.com/iamrz1/source-packs/compare/v1.13.0...v1.13.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **recipes:** ask vidlink for files first and use DASH only without a usable file ([#47](https://github.com/iamrz1/source-packs/issues/47)) ([3a5dac7](https://github.com/iamrz1/source-packs/commit/3a5dac732ddeb4a9237027277b02ad84aa5d9d6e))
+
 ## [1.13.0](https://github.com/iamrz1/source-packs/compare/v1.12.0...v1.13.0) (2026-12-11)
 
 
