@@ -2,7 +2,7 @@
   "id": "vidlink",
   "name": "VidLink",
   "requires": 4,
-  "description": "Adaptive DASH (HEVC) up to the size the title offers, many subtitles.",
+  "description": "MP4 files up to 2160p when the title has them, otherwise HEVC DASH, many subtitles.",
   "rank": 20,
   "credits": [
     {
@@ -106,20 +106,42 @@
       "op": "get",
       "url": "{{site}}{{path}}",
       "response": "json",
+      "as": "r"
+    },
+    {
+      "op": "extract",
+      "from": "{{r.stream.qualities}}",
+      "regex": "url: (?!\\S*fzmovies)(https?://[^\\s,}]+)[,}]",
+      "as": "hasFile"
+    },
+    {
+      "op": "get",
+      "url": "{{site}}{{path}}",
+      "response": "json",
       "as": "r",
       "headers": {
         "X-Playback-Environment": "dash-hevc"
+      },
+      "when": {
+        "value": "{{hasFile}}",
+        "not": true
       }
+    },
+    {
+      "op": "extract",
+      "from": "{{r.stream.qualities}}",
+      "regex": "url: (?!\\S*fzmovies)(https?://[^\\s,}]+)[,}]",
+      "as": "usable"
     },
     {
       "op": "require",
       "value": {
         "$first": [
           "{{r.stream.playlist}}",
-          "{{r.stream.qualities}}"
+          "{{usable}}"
         ]
       },
-      "msg": "vidlink returned no streams"
+      "msg": "vidlink returned no usable stream"
     },
     {
       "op": "emit",

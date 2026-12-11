@@ -4,11 +4,12 @@ import 'package:test/test.dart';
 import 'support.dart';
 
 // vidlink: enc-dec.app encrypts the TMDB id. vidlink.pro varies its answer on
-// the X-Playback-Environment request header. With `dash-hevc` it returns a DASH
-// manifest that needs a Cookie header; with the default it returns progressive
-// MP4 files by quality, which for some titles are a placeholder page of another
-// site. Both come with subtitles. The MP4 file host rejects any Referer and any
-// browser User-Agent, so those streams carry no headers at all.
+// the X-Playback-Environment request header. With the default it returns
+// progressive MP4 files by quality, which for some titles are a placeholder page
+// of another site. The recipe asks for the default first and, when that has no
+// usable file, asks again with `dash-hevc`, which returns a DASH manifest that
+// needs a Cookie header. Both come with subtitles. The MP4 file host rejects any
+// Referer and any browser User-Agent, so those streams carry no headers at all.
 
 Map<String, dynamic> _dashPayload() => {
       'sourceId': 'mwVault',
@@ -171,7 +172,7 @@ void main() {
     final result = await run('vidlink', _network(), _movie);
 
     expect(result.streams, isEmpty);
-    expect(result.error, 'vidlink returned no streams');
+    expect(result.error, 'vidlink returned no usable stream');
   });
 
   test('enc-dec.app refusing the id gives nothing', () async {
@@ -213,11 +214,76 @@ void main() {
   });
 
   group('the dash-hevc environment', () {
-    test('the API call asks for dash-hevc', () async {
-      final http = FakeHttp(_byEnvironment(dash: _dashPayload()));
-      await RecipeInterpreter(http).run(loadRecipe('vidlink'), _movie);
+    test('real files in the default answer end the walk: no second request',
+        () async {
+      final http = FakeHttp(
+        _byEnvironment(other: _payload(), dash: _dashPayload()),
+      );
+      final result =
+          await RecipeInterpreter(http).run(loadRecipe('vidlink'), _movie);
 
-      expect(http.seen.last.headers['X-Playback-Environment'], 'dash-hevc');
+      final api = http.seen.where((r) => r.url.host == 'vidlink.pro').toList();
+      expect(api, hasLength(1));
+      expect(api.single.headers.containsKey('X-Playback-Environment'), isFalse);
+      expect(result.streams.map((s) => s.format).toSet(), {'mp4'});
+      expect(result.streams.map((s) => s.height), [360, 720, 1080]);
+    });
+
+    test('a placeholder answer is followed by a dash-hevc request', () async {
+      final http = FakeHttp(
+        _byEnvironment(other: _placeholderPayload(), dash: _dashPayload()),
+      );
+      final result =
+          await RecipeInterpreter(http).run(loadRecipe('vidlink'), _movie);
+
+      final api = http.seen.where((r) => r.url.host == 'vidlink.pro').toList();
+      expect(api, hasLength(2));
+      expect(api.first.headers.containsKey('X-Playback-Environment'), isFalse);
+      expect(api.last.headers['X-Playback-Environment'], 'dash-hevc');
+      expect(api.last.url.path, api.first.url.path);
+      expect(result.streams.map((s) => s.format), ['dash']);
+    });
+
+    test('subtitles come once, from the answer that was used', () async {
+      final placeholder = _placeholderPayload();
+      ((placeholder['stream'] as Map)['captions'] as List)
+          .add({'url': 'https://sub/other.srt', 'language': 'Other'});
+      final result = await run(
+        'vidlink',
+        _byEnvironment(other: placeholder, dash: _dashPayload()),
+        _movie,
+      );
+
+      expect(result.subtitles.map((c) => c.url), ['https://sub/en.srt']);
+    });
+
+    test('two unusable answers give an error and nothing else', () async {
+      final result = await run(
+        'vidlink',
+        _byEnvironment(
+          other: _placeholderPayload(),
+          dash: _placeholderPayload(),
+        ),
+        _movie,
+      );
+
+      expect(result.streams, isEmpty);
+      expect(result.subtitles, isEmpty);
+      expect(result.error, 'vidlink returned no usable stream');
+    });
+
+    test('a failing second request is reported', () async {
+      final base = _byEnvironment(other: _placeholderPayload());
+      final result = await run(
+        'vidlink',
+        (r) => r.headers['X-Playback-Environment'] == 'dash-hevc'
+            ? status(500)
+            : base(r),
+        _movie,
+      );
+
+      expect(result.streams, isEmpty);
+      expect(result.error, contains('HTTP 500'));
     });
 
     test('a manifest is one adaptive DASH stream with its cookie and expiry',
@@ -264,10 +330,11 @@ void main() {
       expect(result.streams.single.headers, isEmpty);
     });
 
-    test('real files are the fallback when there is no manifest', () async {
+    test('real files in the dash-hevc answer are used when it has no manifest',
+        () async {
       final result = await run(
         'vidlink',
-        _byEnvironment(other: _payload(), dash: _payload()),
+        _byEnvironment(other: _placeholderPayload(), dash: _payload()),
         _movie,
       );
 
