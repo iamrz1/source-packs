@@ -6,7 +6,8 @@ import 'support.dart';
 // vidsrc: the player sits in a cross-origin iframe and starts after a tap. The
 // first request worth keeping is an HLS master at /plp/<id>?token=..., with no
 // file extension. Its playlists use relative URIs and the host answers 401 to a
-// child request without the token, so the stream carries `carryQuery`.
+// child request without the token, so the stream carries `carryQuery`. The
+// segments are a JPEG followed by MPEG-TS, so it also sets `skipImagePrefix`.
 
 const _hit = SniffHit(
   url: 'https://vintagefilmphotography.space/plp/abc_DEF-1?token=JWT.PART.SIG',
@@ -69,6 +70,7 @@ void main() {
     expect(s.format, 'hls');
     expect(s.height, isNull);
     expect(s.carryQuery, isTrue);
+    expect(s.skipImagePrefix, isTrue);
     expect(s.headers, {
       'Referer': 'https://stellarconductornexus.com/',
       'Origin': 'https://stellarconductornexus.com',
@@ -83,11 +85,21 @@ void main() {
     expect(result.error, 'no stream after 45 s');
   });
 
+  test('needs level 6, so a level 5 host leaves it out', () {
+    final recipe = loadRecipe('vidsrc');
+
+    expect(validateRecipe(recipe), isEmpty);
+    expect(
+      validateRecipe({...recipe, 'requires': 5}).join(),
+      contains('"skipImagePrefix" needs "requires": 6'),
+    );
+  });
+
   test('is enabled by default and ranks just after 111movies', () {
     final info = RecipeInfo.fromRecipe('vidsrc', loadRecipe('vidsrc'));
 
     expect(info.defaultEnabled, isTrue);
     expect(info.rank, 87);
-    expect(loadRecipe('vidsrc')['requires'], 5);
+    expect(loadRecipe('vidsrc')['requires'], 6);
   });
 }
