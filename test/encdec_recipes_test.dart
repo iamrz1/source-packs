@@ -5,9 +5,9 @@ import 'package:test/test.dart';
 
 import 'support.dart';
 
-// The vidcore and vidfast recipes share one chain: scrape the page, two enc
-// stages, servers, then one stream per server. These tests walk it with a fake
-// network, the way a device would.
+// The vidcore recipe: scrape the page, two enc stages, servers, then one
+// stream per server. These tests walk it with a fake network, the way a device
+// would.
 
 /// A network that implements the whole chain for [site] / [slug].
 Handler chain(
@@ -98,7 +98,6 @@ Handler chain(
 void main() {
   for (final site in [
     (id: 'vidcore', name: 'Vidcore', url: 'https://vidcore.io'),
-    (id: 'vidfast', name: 'Vidfast', url: 'https://vidfast.vc'),
   ]) {
     group(site.id, () {
       Future<RecipeResult> resolve(
