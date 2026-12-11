@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.12.0](https://github.com/iamrz1/source-packs/compare/v1.11.4...v1.12.0) (2026-12-11)
+
+
+### Features
+
+* **runtime:** add a carryQuery stream field for playlists with relative URIs ([#44](https://github.com/iamrz1/source-packs/issues/44)) ([e8f9bad](https://github.com/iamrz1/source-packs/commit/e8f9bad4a4a4030653fc59421ea8cd893c94d5d6))
+* **runtime:** add a sniff step for web pages that hide their stream ([#42](https://github.com/iamrz1/source-packs/issues/42)) ([aa374e0](https://github.com/iamrz1/source-packs/commit/aa374e0d49b60d0b310117e344f954614bdd6762))
+
 ## [1.11.4](https://github.com/iamrz1/source-packs/compare/v1.11.3...v1.11.4) (2026-11-30)
 
 
