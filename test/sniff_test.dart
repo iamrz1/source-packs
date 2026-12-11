@@ -273,6 +273,76 @@ void main() {
     });
   });
 
+  group('skipImagePrefix', () {
+    Future<RecipeStream> stream(dynamic value) async {
+      final result = await RecipeInterpreter(FakeHttp((_) => status(404))).run(
+        _recipe([
+          {
+            'op': 'emit',
+            'stream': {
+              'title': 't',
+              'url': 'https://h/v',
+              if (value != null) 'skipImagePrefix': value,
+            },
+          },
+        ], requires: 6),
+        {},
+      );
+      return result.streams.single;
+    }
+
+    test('is off unless the recipe sets it', () async {
+      expect((await stream(null)).skipImagePrefix, isFalse);
+      expect((await stream(false)).skipImagePrefix, isFalse);
+      expect((await stream('nope')).skipImagePrefix, isFalse);
+      expect((await stream('{{missing}}')).skipImagePrefix, isFalse);
+    });
+
+    test('true, or text that says true, turns it on', () async {
+      expect((await stream(true)).skipImagePrefix, isTrue);
+      expect((await stream('true')).skipImagePrefix, isTrue);
+    });
+
+    test('is independent of carryQuery', () async {
+      final result = await RecipeInterpreter(FakeHttp((_) => status(404))).run(
+        _recipe([
+          {
+            'op': 'emit',
+            'stream': {
+              'title': 't',
+              'url': 'https://h/v',
+              'carryQuery': true,
+              'skipImagePrefix': false,
+            },
+          },
+        ], requires: 6),
+        {},
+      );
+      final s = result.streams.single;
+      expect([s.carryQuery, s.skipImagePrefix], [true, false]);
+    });
+
+    test('validation checks the type and needs requires 6', () {
+      Map<String, dynamic> emit(dynamic v) => {
+            'op': 'emit',
+            'stream': {'title': 't', 'url': 'u', 'skipImagePrefix': v},
+          };
+
+      expect(validateRecipe(_recipe([emit(true)], requires: 6)), isEmpty);
+      expect(
+        validateRecipe(_recipe([emit(1)], requires: 6)).join(),
+        contains('"skipImagePrefix" must be true or false'),
+      );
+      for (final level in [null, 5]) {
+        expect(
+          validateRecipe(_recipe([emit(true)], requires: level)).join(),
+          contains('"skipImagePrefix" needs "requires": 6'),
+          reason: 'requires: $level',
+        );
+      }
+    });
+  });
+
   group('carryQuery', () {
     Future<RecipeStream> stream(dynamic value) async {
       final result = await RecipeInterpreter(FakeHttp((_) => status(404))).run(
@@ -321,7 +391,7 @@ void main() {
     });
   });
 
-  test('a runtime below level 5 refuses a sniff recipe', () async {
+  test('a runtime below the level a recipe needs refuses it', () async {
     // The level is a constant, so check the rule through `requires`: a recipe
     // that needs one level more than this runtime offers is refused unrun.
     final sniffer = FakeSniffer(_hit);
@@ -332,6 +402,6 @@ void main() {
 
     expect(result.error, contains('needs runtime level'));
     expect(sniffer.seen, isEmpty);
-    expect(recipeRuntimeLevel, 5);
+    expect(recipeRuntimeLevel, 6);
   });
 }

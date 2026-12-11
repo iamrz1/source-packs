@@ -39,8 +39,9 @@ typedef RecipeLog = void Function(String message);
 /// this is refused cleanly instead of running wrongly. Level 2 added the
 /// `entries` filter, `bodyEncoding` and the `base64url` response. Level 3 added
 /// `headersAs`. Level 4 added the stream fields `expiresAt`, `lang` and `size`.
-/// Level 5 added the `sniff` step and the stream field `carryQuery`.
-const recipeRuntimeLevel = 5;
+/// Level 5 added the `sniff` step and the stream field `carryQuery`. Level 6
+/// added the stream field `skipImagePrefix`.
+const recipeRuntimeLevel = 6;
 
 /// Longest a `sniff` step may wait for a page, in seconds. A larger `timeout`
 /// is cut to this.
@@ -390,7 +391,8 @@ class RecipeInterpreter {
           expiresAt: _wholeNumber(v['expiresAt']),
           lang: _language(v['lang']),
           size: _wholeNumber(v['size']),
-          carryQuery: v['carryQuery'] == true || v['carryQuery'] == 'true',
+          carryQuery: _flag(v['carryQuery']),
+          skipImagePrefix: _flag(v['skipImagePrefix']),
         ),
       );
     }
@@ -408,6 +410,9 @@ class RecipeInterpreter {
       );
     }
   }
+
+  /// True for boolean `true` or the text `true`, else false.
+  static bool _flag(dynamic v) => v == true || v == 'true';
 
   /// A whole number from a number or numeric text, or null.
   static int? _wholeNumber(dynamic v) {

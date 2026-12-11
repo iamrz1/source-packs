@@ -30,6 +30,11 @@ class RecipeStream {
   /// request without the token in the query.
   final bool carryQuery;
 
+  /// Whether the media segments start with a decoy image (the server labels
+  /// them as images). The player must skip forward to the first run of
+  /// aligned MPEG-TS sync bytes before it hands the data to its demuxer.
+  final bool skipImagePrefix;
+
   const RecipeStream({
     required this.title,
     required this.url,
@@ -40,6 +45,7 @@ class RecipeStream {
     this.lang = '',
     this.size,
     this.carryQuery = false,
+    this.skipImagePrefix = false,
   });
 
   @override
