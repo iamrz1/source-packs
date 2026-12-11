@@ -24,6 +24,12 @@ class RecipeStream {
   /// File size in bytes, or null when unknown.
   final int? size;
 
+  /// Whether the player must append the query string of [url] to every
+  /// request it makes to the same host that has no query of its own. For an
+  /// HLS stream whose playlists use relative URIs and whose host rejects a
+  /// request without the token in the query.
+  final bool carryQuery;
+
   const RecipeStream({
     required this.title,
     required this.url,
@@ -33,6 +39,7 @@ class RecipeStream {
     this.expiresAt,
     this.lang = '',
     this.size,
+    this.carryQuery = false,
   });
 
   @override
