@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'http.dart';
 import 'result.dart';
+import 'sniff.dart';
 import 'template.dart';
 
 /// Stops the current scope (the recipe, or one loop iteration) with a reason.
@@ -38,7 +39,12 @@ typedef RecipeLog = void Function(String message);
 /// this is refused cleanly instead of running wrongly. Level 2 added the
 /// `entries` filter, `bodyEncoding` and the `base64url` response. Level 3 added
 /// `headersAs`. Level 4 added the stream fields `expiresAt`, `lang` and `size`.
-const recipeRuntimeLevel = 4;
+/// Level 5 added the `sniff` step.
+const recipeRuntimeLevel = 5;
+
+/// Longest a `sniff` step may wait for a page, in seconds. A larger `timeout`
+/// is cut to this.
+const maxSniffSecs = 120;
 
 /// Most text an `extract` step reads. Longer text is cut, so a hostile or
 /// broken reply cannot make a pattern scan megabytes.
@@ -56,10 +62,15 @@ class RecipeInterpreter {
   final Duration hopTimeout;
   final RecipeLog log;
 
+  /// Opens a page in a web view for the `sniff` step. Null when the app has
+  /// none; a recipe that sniffs then fails with a reason.
+  final RecipeSniffer? sniffer;
+
   RecipeInterpreter(
     this.http, {
     this.hopTimeout = const Duration(seconds: 8),
     RecipeLog? log,
+    this.sniffer,
   }) : log = log ?? ((_) {});
 
   /// Runs [recipe] with [inputs] (strings such as `type`, `id`, `tmdb`,
@@ -129,6 +140,8 @@ class RecipeInterpreter {
       case 'get':
       case 'post':
         await _request(step, scope);
+      case 'sniff':
+        await _sniff(step, scope);
       case 'foreach':
         await _foreach(step, scope, out, id);
       case 'tryEach':
@@ -219,6 +232,67 @@ class RecipeInterpreter {
     if (headersName is String) {
       scope.set(headersName, {
         for (final e in response.headers.entries) e.key.toLowerCase(): e.value,
+      });
+    }
+  }
+
+  /// Loads a page in the host's web view and stores the first matching request
+  /// as `{url, kind, seconds, headers}`.
+  Future<void> _sniff(Map step, Scope scope) async {
+    final host = sniffer;
+    if (host == null) {
+      throw const StepFailure('this app cannot open a web page');
+    }
+    final url = '${evalValue(step['url'], scope) ?? ''}'.trim();
+    final rawMatch = evalValue(step['match'], scope);
+    final match = [
+      for (final m in rawMatch is List ? rawMatch : [rawMatch])
+        if (!isEmptyValue(m)) '$m',
+    ];
+    if (url.isEmpty || match.isEmpty) {
+      throw const StepFailure('sniff needs a url and a match');
+    }
+    for (final m in match) {
+      if (m.length > maxRegexLength) {
+        throw const StepFailure('match is too long');
+      }
+      try {
+        RegExp(m);
+      } on FormatException {
+        throw StepFailure('bad match pattern "$m"');
+      }
+    }
+    final timeout = (_wholeNumber(evalValue(step['timeout'], scope)) ?? 40)
+        .clamp(1, maxSniffSecs);
+    final playAfter = _wholeNumber(evalValue(step['playAfter'], scope));
+    final SniffHit? hit;
+    try {
+      hit = await host
+          .sniff(
+            SniffRequest(
+              url: url,
+              match: match,
+              timeoutSecs: timeout,
+              playAfterSecs: playAfter,
+            ),
+          )
+          // The host enforces the timeout; this only stops a host that hangs.
+          .timeout(Duration(seconds: timeout + 10));
+    } on TimeoutException {
+      throw StepFailure('no stream after $timeout s');
+    }
+    if (hit == null || hit.url.isEmpty) {
+      throw StepFailure('no stream after $timeout s');
+    }
+    final name = step['as'];
+    if (name is String) {
+      scope.set(name, {
+        'url': hit.url,
+        'kind': hit.kind,
+        'seconds': hit.seconds,
+        'headers': {
+          for (final e in hit.headers.entries) e.key.toLowerCase(): e.value,
+        },
       });
     }
   }

@@ -13,6 +13,7 @@ List<Map<String, dynamic>> recipes() => [
     ];
 
 const _ids = [
+  '111movies',
   'allmovieland',
   'cinejoy',
   'desiflix',
@@ -51,6 +52,8 @@ void main() {
           'vidspark': 'https://github.com/x8rr/movies',
           'vidzee': 'https://github.com/x8rr/movies',
           'vixsrc': 'https://vixsrc.to',
+          'vidfast': 'https://vidfast.vc',
+          '111movies': 'https://111movies.net',
         };
         expect(credits.first['url'],
             own[r['id']] ?? 'https://github.com/smy778/EncDecEndpoints',
@@ -128,14 +131,15 @@ void main() {
         'cinejoy',
         'vidup',
         'moviebox',
+        'vidfast',
+        '111movies',
         'vidspark',
         'notorrent',
         'vidcore',
         'videasy',
-        'vidfast',
       ]);
       expect(pack.infos.where((i) => !i.defaultEnabled).map((i) => i.id),
-          ['notorrent', 'vidcore', 'videasy', 'vidfast']);
+          ['notorrent', 'vidcore', 'videasy']);
       expect(pack.infos.first.name, 'VidLink');
     });
 
@@ -196,12 +200,14 @@ void main() {
       expect(pack['published'], '2026-11-07T12:00:00.000Z');
       expect((pack['providers'] as Map).keys, _ids);
       expect((pack['credits'] as List).map((c) => c['author']), [
+        '111movies.net',
         'SaurabhKaperwan',
         'smy778',
         'caliboycoder',
         'TheVolecitor',
         'faisaljs',
         'Stremio',
+        'vidfast.vc',
         'hvtrs',
         'vixsrc.to'
       ]);

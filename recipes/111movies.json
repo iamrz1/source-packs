@@ -1,0 +1,103 @@
+{
+  "id": "111movies",
+  "name": "111Movies",
+  "requires": 5,
+  "description": "Opens the site in a web view; the HLS master plays up to about 540p.",
+  "rank": 86,
+  "defaultEnabled": true,
+  "credits": [
+    {
+      "author": "111movies.net",
+      "project": "111Movies embed page",
+      "url": "https://111movies.net",
+      "note": "No third-party code. The recipe loads the site's own public embed page (it redirects to player.vidmario.net) in the app's web view and reads the stream URL the page requests."
+    }
+  ],
+  "vars": {
+    "site": "https://111movies.net"
+  },
+  "steps": [
+    {
+      "op": "set",
+      "as": "tmdbId",
+      "value": "{{tmdb | digits}}"
+    },
+    {
+      "op": "require",
+      "value": "{{tmdbId}}",
+      "msg": "no tmdb id"
+    },
+    {
+      "op": "set",
+      "as": "season",
+      "value": "{{id | split:':' | at:1}}",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "set",
+      "as": "episode",
+      "value": "{{id | split:':' | at:2}}",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "require",
+      "value": "{{season}}",
+      "msg": "series without season",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "require",
+      "value": "{{episode}}",
+      "msg": "series without episode",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "set",
+      "as": "page",
+      "value": "{{site}}/movie/{{tmdbId}}"
+    },
+    {
+      "op": "set",
+      "as": "page",
+      "value": "{{site}}/tv/{{tmdbId}}/{{season}}/{{episode}}",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "sniff",
+      "url": "{{page}}",
+      "match": [
+        "sublimnseshi\\.com/api\\?d="
+      ],
+      "timeout": 40,
+      "as": "hit"
+    },
+    {
+      "op": "emit",
+      "stream": {
+        "title": "111Movies",
+        "url": "{{hit.url}}",
+        "format": "{{hit.kind}}",
+        "headers": {
+          "Referer": "{{hit.headers.referer}}",
+          "Origin": "{{hit.headers.origin}}",
+          "User-Agent": "{{hit.headers.user-agent}}"
+        }
+      }
+    }
+  ]
+}
