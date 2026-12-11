@@ -12,6 +12,8 @@ Usage: dart run bin/pack.dart <command>
   live [id ...]                Run every recipe, or only the listed ones,
                                against the real sites with a sample movie and
                                episode. Exits 1 when one gives no streams.
+                               Recipes that need a web view (`sniff`) are
+                               skipped: this command has none.
 ''';
 
 List<Map<String, dynamic>> _recipes() {
@@ -119,6 +121,10 @@ Future<int> _live(Set<String> only) async {
   var failed = 0;
   for (final recipe in _recipes()) {
     if (only.isNotEmpty && !only.contains(recipe['id'])) continue;
+    if (recipeUsesSniff(recipe)) {
+      stdout.writeln('skip  ${recipe['id']} (needs a web view)');
+      continue;
+    }
     // A recipe for a site with its own catalog may name titles that exist there.
     final own = (recipe['liveSamples'] as Map?)?.cast<String, dynamic>();
     for (final sample in (own ?? samples).entries) {

@@ -15,7 +15,7 @@ A recipe is a JSON object:
 }
 ```
 
-`id` is lower case and names the file. `requires` (optional) is the runtime level the recipe needs; a runtime with a lower `recipeRuntimeLevel` refuses the recipe. Level 2 added the `entries` filter, `bodyEncoding` and the `base64url` response. Level 3 added `headersAs`. Level 4 added the stream fields `expiresAt`, `lang` and `size`; a recipe that emits them sets `"requires": 4`, and `validateRecipe` reports one that does not. `credits` is required: say where the steps come from. `liveSamples` (optional) replaces the sample movie and episode that `dart run bin/pack.dart live` runs, for a site that only has some titles. `vars` are visible to every step. The app adds its inputs (`type`, `id`, `tmdb`, `title`, `year`, ...) on top.
+`id` is lower case (letters, digits, `-` and `_`) and names the file. `requires` (optional) is the runtime level the recipe needs; a runtime with a lower `recipeRuntimeLevel` refuses the recipe. Level 2 added the `entries` filter, `bodyEncoding` and the `base64url` response. Level 3 added `headersAs`. Level 4 added the stream fields `expiresAt`, `lang` and `size`; a recipe that emits them sets `"requires": 4`, and `validateRecipe` reports one that does not. Level 5 added the `sniff` step, which needs a web view in the app; a recipe that uses it sets `"requires": 5`, and `validateRecipe` reports one that does not. `credits` is required: say where the steps come from. `liveSamples` (optional) replaces the sample movie and episode that `dart run bin/pack.dart live` runs, for a site that only has some titles. `vars` are visible to every step. The app adds its inputs (`type`, `id`, `tmdb`, `title`, `year`, ...) on top.
 
 ## Metadata
 
@@ -29,7 +29,7 @@ An app lists its sources from the recipes, so it needs no code per source. Five 
 
 `Pack.infos` returns these as `RecipeInfo` objects (with `audio` and `multilang`), already sorted by `rank`, then id.
 
-Ranks share one scale with the one source an app builds in: 10 is Torrentio with Real-Debrid. Recipes start at 20 and go up in steps of 10, so a new recipe fits between two others without renumbering. The current ranks are vidlink 20, then vidzee 21 and the other Hindi sources desiflix 22, hdhub 23, allmovieland 24 and meowtv 25, then megaplay 35, vixsrc 50, cinejoy 60, vidup 70, moviebox 80, vidspark 90, then the ones that start off: notorrent 110, vidcore 120, videasy 130 and vidfast 140. A source that starts off goes after every one that starts on. A recipe that should come last uses 150 or more.
+Ranks share one scale with the one source an app builds in: 10 is Torrentio with Real-Debrid. Recipes start at 20 and go up in steps of 10, so a new recipe fits between two others without renumbering. The current ranks are vidlink 20, then vidzee 21 and the other Hindi sources desiflix 22, hdhub 23, allmovieland 24 and meowtv 25, then megaplay 35, vixsrc 50, cinejoy 60, vidup 70, moviebox 80, then the two that load a page in a web view, vidfast 85 and 111movies 86, then vidspark 90, then the ones that start off: notorrent 110, vidcore 120 and videasy 130. A source that needs a web view is slow (usually 5 to 25 seconds), so it goes after every plain HTTP source that starts on. A source that starts off goes after every one that starts on. A recipe that should come last uses 150 or more.
 
 These fields are plain top-level keys, so they need no new runtime level. A runtime that does not know them ignores them: it reads only `id`, `requires`, `vars` and `steps`, and `validateRecipe` does not reject unknown keys. A wrong type is reported by `validateRecipe` and is read as absent by `RecipeInfo`.
 
@@ -71,6 +71,7 @@ Steps run in order. Any step may have `"when": { "value": ..., "equals": ..., "n
 | `require` | `value`, optional `equals` and `not`, `msg` | stops the current scope when the test fails |
 | `extract` | `from`, `regex` (one or a list, tried in order), `group` (default 1), `as` | stores the first match, or an empty string |
 | `get`, `post` | `url`, `query`, `headers`, `body`, `bodyEncoding` (`base64url`), `response` (`text`, `json` or `base64url`), `as`, `headersAs` | sends a request and stores the reply |
+| `sniff` | `url`, `match` (a list), `timeout` (seconds, default 40, at most 120), `playAfter` (seconds, optional), `as` | loads a page in the app's web view and stores the first matching request as a map with `url`, `kind`, `seconds` and `headers` (level 5) |
 | `foreach` | `in`, `as`, `steps`, `parallel`, `retryOnTimeout` | runs the steps for each item; a failed item is skipped |
 | `tryEach` | `in`, `as`, `steps` | like `foreach`, in order, and stops at the first item that emits a stream |
 | `emit` | `stream` or `subtitle` | adds a result; skipped when `url` is empty |
@@ -92,6 +93,51 @@ An app that honours a quality cap needs to tell two kinds of stream apart, so ev
 - **Adaptive**: one manifest that holds several renditions, such as an HLS master playlist or a DASH manifest. Emit it with `format` and no `height`. The app applies the cap inside the player and never rewrites the manifest, so audio and subtitle renditions keep working.
 
 A stream with no `height` and no `format` is treated as a ladder stream of unknown quality and stays where it is.
+
+## Web page capture
+
+Some sites only reveal their stream URL after their own JavaScript runs. A `sniff` step lets the app find it:
+
+```json
+{ "op": "sniff", "url": "{{site}}/movie/{{tmdbId}}", "match": ["master\\.m3u8"], "timeout": 45, "playAfter": 8, "as": "hit" }
+```
+
+`url` and every `match` entry are templates. The step stores `hit` as a map: `hit.url`, `hit.kind` (`hls`, `mp4`, `dash`, or empty), `hit.seconds` (time from page start to the hit) and `hit.headers` (a map with lower-case names, such as `hit.headers.referer`). Like `headersAs`, it is read with `{{hit.headers.referer}}`.
+
+What the host does:
+
+- Loads `url` in a web view and watches every request, including those inside frames and those made with `fetch` and `XMLHttpRequest`.
+- Returns the first request whose URL matches any `match` pattern, with the headers the web view sent.
+- With `playAfter`, that many seconds after the page loads it calls `play()` on every `<video>` it can reach and sends one tap at the page centre.
+- Gives up after `timeout` seconds. `kind` is the host's own classification of the response.
+
+The step fails, like a failed request, when the app has no web view ("this app cannot open a web page"), when nothing matched in time ("no stream after N s"), or when `url` or `match` is empty.
+
+To play the hit, pass its headers on in `emit`. A header whose value is empty is dropped, so a missing `origin` does not become an empty header:
+
+```json
+{
+  "op": "emit",
+  "stream": {
+    "title": "Example",
+    "url": "{{hit.url}}",
+    "format": "{{hit.kind}}",
+    "headers": {
+      "Referer": "{{hit.headers.referer}}",
+      "Origin": "{{hit.headers.origin}}",
+      "User-Agent": "{{hit.headers.user-agent}}"
+    }
+  }
+}
+```
+
+Notes for a recipe author:
+
+- Match on the URL, not on a file extension. Some hosts serve a stream from a URL with no extension.
+- The URL is usually signed and short lived. Never store it.
+- A web view is slow, usually 5 to 25 seconds. Rank the recipe after the plain HTTP sources.
+- `dart run bin/pack.dart live` has no web view, so it skips these recipes. `check` still validates them.
+- The host cannot solve captchas or send a real touch, and a recipe must not try to work around that.
 
 ## Limits
 

@@ -15,6 +15,7 @@ const _stepOps = {
   'post',
   'foreach',
   'tryEach',
+  'sniff',
   'emit',
   'log',
 };
@@ -23,7 +24,7 @@ const _stepOps = {
 List<String> validateRecipe(Map<String, dynamic> recipe) {
   final problems = <String>[];
   final id = recipe['id'];
-  if (id is! String || !RegExp(r'^[a-z][a-z0-9_-]*$').hasMatch(id)) {
+  if (id is! String || !RegExp(r'^[a-z0-9][a-z0-9_-]*$').hasMatch(id)) {
     problems.add('id must be lower-case letters, digits, "-" or "_"');
   }
   if ((recipe['name'] as String?)?.trim().isEmpty ?? true) {
@@ -135,6 +136,36 @@ void _validateSteps(
         if (encoding != null && encoding != 'base64url') {
           problems.add('$at ($op): unknown bodyEncoding "$encoding"');
         }
+      case 'sniff':
+        need('url');
+        need('match');
+        need('as');
+        if (level < 5) problems.add('$at (sniff): "sniff" needs "requires": 5');
+        final match = step['match'];
+        if (match is! List || match.isEmpty || match.any((m) => m is! String)) {
+          problems.add('$at (sniff): "match" must be a list of patterns');
+        } else {
+          for (final m in match.cast<String>()) {
+            if (m.length > maxRegexLength) {
+              problems.add('$at (sniff): match is longer than $maxRegexLength');
+              continue;
+            }
+            if (m.contains('{{')) continue;
+            try {
+              RegExp(m);
+            } catch (_) {
+              problems.add('$at (sniff): bad match "$m"');
+            }
+          }
+        }
+        for (final key in ['timeout', 'playAfter']) {
+          final v = step[key];
+          if (v != null && v is! String && (v is! int || v < 0)) {
+            problems.add(
+              '$at (sniff): "$key" must be a whole number of seconds',
+            );
+          }
+        }
       case 'foreach':
       case 'tryEach':
         need('in');
@@ -166,6 +197,15 @@ void _validateSteps(
       ).map((p) => '$at: $p'),
     );
   }
+}
+
+/// Whether any step of [recipe], at any depth, is a `sniff` step. Such a
+/// recipe needs a web view, so a command line without one cannot run it.
+bool recipeUsesSniff(Map<String, dynamic> recipe) {
+  bool any(dynamic steps) =>
+      steps is List &&
+      steps.any((s) => s is Map && (s['op'] == 'sniff' || any(s['steps'])));
+  return any(recipe['steps']);
 }
 
 /// Builds the pack for a release: every recipe by id, plus the credits.

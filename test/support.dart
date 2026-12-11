@@ -54,3 +54,28 @@ Future<RecipeResult> run(
       FakeHttp(handler),
       log: log?.add,
     ).run(loadRecipe(recipe), inputs);
+
+/// A web view that answers every request with [hit] and remembers the requests.
+class FakeSniffer implements RecipeSniffer {
+  final SniffHit? hit;
+  final List<SniffRequest> seen = [];
+  FakeSniffer(this.hit);
+
+  @override
+  Future<SniffHit?> sniff(SniffRequest request) async {
+    seen.add(request);
+    return hit;
+  }
+}
+
+/// Runs a recipe that must not touch the network, with a web view that
+/// answers [hit].
+Future<RecipeResult> runSniff(
+  String recipe,
+  FakeSniffer sniffer,
+  Map<String, dynamic> inputs,
+) =>
+    RecipeInterpreter(
+      FakeHttp((_) => throw StateError('no HTTP expected')),
+      sniffer: sniffer,
+    ).run(loadRecipe(recipe), inputs);
