@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/iamrz1/source-packs/compare/v1.12.0...v1.13.0) (2026-12-11)
+
+
+### Features
+
+* **runtime:** add a skipImagePrefix stream field and raise the runtime level to 6 ([#45](https://github.com/iamrz1/source-packs/issues/45)) ([766d210](https://github.com/iamrz1/source-packs/commit/766d2106e469d85fc8c2c7718a98d32f6e9123e1))
+
 ## [1.12.0](https://github.com/iamrz1/source-packs/compare/v1.11.4...v1.12.0) (2026-12-11)
 
 
