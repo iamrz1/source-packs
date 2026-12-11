@@ -1,0 +1,105 @@
+{
+  "id": "vidsrc",
+  "name": "VidSrc",
+  "requires": 5,
+  "description": "Adaptive HLS from 360p up, opens the site in a web view so it is slow.",
+  "rank": 87,
+  "defaultEnabled": true,
+  "credits": [
+    {
+      "author": "vidsrc.sh",
+      "project": "VidSrc embed page",
+      "url": "https://vidsrc.sh",
+      "note": "No third-party code. The recipe loads the site's public embed page in the app's web view and reads the stream URL the page requests."
+    }
+  ],
+  "vars": {
+    "site": "https://vidsrc.sh"
+  },
+  "steps": [
+    {
+      "op": "set",
+      "as": "tmdbId",
+      "value": "{{tmdb | digits}}"
+    },
+    {
+      "op": "require",
+      "value": "{{tmdbId}}",
+      "msg": "no tmdb id"
+    },
+    {
+      "op": "set",
+      "as": "season",
+      "value": "{{id | split:':' | at:1}}",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "set",
+      "as": "episode",
+      "value": "{{id | split:':' | at:2}}",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "require",
+      "value": "{{season}}",
+      "msg": "series without season",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "require",
+      "value": "{{episode}}",
+      "msg": "series without episode",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "set",
+      "as": "page",
+      "value": "{{site}}/embed/movie?tmdb={{tmdbId}}&autoplay=1"
+    },
+    {
+      "op": "set",
+      "as": "page",
+      "value": "{{site}}/embed/tv?tmdb={{tmdbId}}&season={{season}}&episode={{episode}}&autoplay=1",
+      "when": {
+        "value": "{{type}}",
+        "equals": "series"
+      }
+    },
+    {
+      "op": "sniff",
+      "url": "{{page}}",
+      "match": [
+        "/plp/[A-Za-z0-9_-]+\\?token="
+      ],
+      "timeout": 45,
+      "playAfter": 4,
+      "as": "hit"
+    },
+    {
+      "op": "emit",
+      "stream": {
+        "title": "VidSrc",
+        "url": "{{hit.url}}",
+        "format": "hls",
+        "carryQuery": true,
+        "headers": {
+          "Referer": "{{hit.headers.referer}}",
+          "Origin": "{{hit.headers.origin}}",
+          "User-Agent": "{{hit.headers.user-agent}}"
+        }
+      }
+    }
+  ]
+}

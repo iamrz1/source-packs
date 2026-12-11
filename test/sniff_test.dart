@@ -273,6 +273,54 @@ void main() {
     });
   });
 
+  group('carryQuery', () {
+    Future<RecipeStream> stream(dynamic value) async {
+      final result = await RecipeInterpreter(FakeHttp((_) => status(404))).run(
+        _recipe([
+          {
+            'op': 'emit',
+            'stream': {
+              'title': 't',
+              'url': 'https://h/v',
+              if (value != null) 'carryQuery': value,
+            },
+          },
+        ]),
+        {},
+      );
+      return result.streams.single;
+    }
+
+    test('is off unless the recipe sets it', () async {
+      expect((await stream(null)).carryQuery, isFalse);
+      expect((await stream(false)).carryQuery, isFalse);
+      expect((await stream('nope')).carryQuery, isFalse);
+      expect((await stream('{{missing}}')).carryQuery, isFalse);
+    });
+
+    test('true, or text that says true, turns it on', () async {
+      expect((await stream(true)).carryQuery, isTrue);
+      expect((await stream('true')).carryQuery, isTrue);
+    });
+
+    test('validation checks the type and needs requires 5', () {
+      Map<String, dynamic> emit(dynamic v) => {
+            'op': 'emit',
+            'stream': {'title': 't', 'url': 'u', 'carryQuery': v},
+          };
+
+      expect(validateRecipe(_recipe([emit(true)])), isEmpty);
+      expect(
+        validateRecipe(_recipe([emit(1)])).join(),
+        contains('"carryQuery" must be true or false'),
+      );
+      expect(
+        validateRecipe(_recipe([emit(true)], requires: 4)).join(),
+        contains('"carryQuery" needs "requires": 5'),
+      );
+    });
+  });
+
   test('a runtime below level 5 refuses a sniff recipe', () async {
     // The level is a constant, so check the rule through `requires`: a recipe
     // that needs one level more than this runtime offers is refused unrun.

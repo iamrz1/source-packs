@@ -27,6 +27,7 @@ const _ids = [
   'vidfast',
   'vidlink',
   'vidspark',
+  'vidsrc',
   'vidup',
   'vidzee',
   'vixsrc',
@@ -54,6 +55,7 @@ void main() {
           'vixsrc': 'https://vixsrc.to',
           'vidfast': 'https://vidfast.vc',
           '111movies': 'https://111movies.net',
+          'vidsrc': 'https://vidsrc.sh',
         };
         expect(credits.first['url'],
             own[r['id']] ?? 'https://github.com/smy778/EncDecEndpoints',
@@ -133,6 +135,7 @@ void main() {
         'moviebox',
         'vidfast',
         '111movies',
+        'vidsrc',
         'vidspark',
         'notorrent',
         'vidcore',
@@ -209,6 +212,7 @@ void main() {
         'Stremio',
         'vidfast.vc',
         'hvtrs',
+        'vidsrc.sh',
         'vixsrc.to'
       ]);
     });

@@ -181,6 +181,15 @@ void _validateSteps(
         if (stream is! Map && step['subtitle'] is! Map) {
           problems.add('$at (emit): needs "stream" or "subtitle"');
         }
+        if (stream is Map && stream.containsKey('carryQuery')) {
+          final v = stream['carryQuery'];
+          if (v is! bool && v is! String) {
+            problems.add('$at (emit): "carryQuery" must be true or false');
+          }
+          if (level < 5) {
+            problems.add('$at (emit): "carryQuery" needs "requires": 5');
+          }
+        }
         if (stream is Map && level < 4) {
           for (final field in _level4StreamFields) {
             if (stream.containsKey(field)) {
