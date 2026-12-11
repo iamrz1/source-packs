@@ -15,7 +15,7 @@ A recipe is a JSON object:
 }
 ```
 
-`id` is lower case (letters, digits, `-` and `_`) and names the file. `requires` (optional) is the runtime level the recipe needs; a runtime with a lower `recipeRuntimeLevel` refuses the recipe. Level 2 added the `entries` filter, `bodyEncoding` and the `base64url` response. Level 3 added `headersAs`. Level 4 added the stream fields `expiresAt`, `lang` and `size`; a recipe that emits them sets `"requires": 4`, and `validateRecipe` reports one that does not. Level 5 added the `sniff` step, which needs a web view in the app, and the stream field `carryQuery`; a recipe that uses either sets `"requires": 5`, and `validateRecipe` reports one that does not. `credits` is required: say where the steps come from. `liveSamples` (optional) replaces the sample movie and episode that `dart run bin/pack.dart live` runs, for a site that only has some titles. `vars` are visible to every step. The app adds its inputs (`type`, `id`, `tmdb`, `title`, `year`, ...) on top.
+`id` is lower case (letters, digits, `-` and `_`) and names the file. `requires` (optional) is the runtime level the recipe needs; a runtime with a lower `recipeRuntimeLevel` refuses the recipe. Level 2 added the `entries` filter, `bodyEncoding` and the `base64url` response. Level 3 added `headersAs`. Level 4 added the stream fields `expiresAt`, `lang` and `size`; a recipe that emits them sets `"requires": 4`, and `validateRecipe` reports one that does not. Level 5 added the `sniff` step, which needs a web view in the app, and the stream field `carryQuery`; a recipe that uses either sets `"requires": 5`. Level 6 added the stream field `skipImagePrefix`; a recipe that uses it sets `"requires": 6`. `validateRecipe` reports a recipe that does not. `credits` is required: say where the steps come from. `liveSamples` (optional) replaces the sample movie and episode that `dart run bin/pack.dart live` runs, for a site that only has some titles. `vars` are visible to every step. The app adds its inputs (`type`, `id`, `tmdb`, `title`, `year`, ...) on top.
 
 ## Metadata
 
@@ -85,9 +85,10 @@ A stream has `title`, `url`, `height` (a number or nothing), `format` (optional:
 - `lang`: the audio language as a two-letter ISO 639-1 code (`en`), `original` when the source says the audio is the original one, or empty when unknown. Anything else is read as empty. An app uses it to put the audio a user wants first.
 - `size`: the file size in bytes, when the source states it. Streams with the same `title` are one server at several qualities. A subtitle has `url`, `lang` and `headers`; a url already emitted is dropped.
 
-Level 5 adds one more optional stream field:
+Level 5 adds one more optional stream field, and level 6 one after it:
 
 - `carryQuery` (`true` or `false`, default `false`): the player must append the query string of the stream `url` to every request it makes to the same host that has no query of its own. Set it for an HLS stream whose playlists use relative URIs (so a player drops the query when it resolves them) and whose host answers 401 to a child request that lacks the token, for example a master at `https://host/plp/<id>?token=...` with variants at `/plp/<id>/<hash>`. Leave it off otherwise. A request that already has a query keeps it. The app reads it as `RecipeStream.carryQuery`. It came in with the `sniff` step, so it is part of level 5.
+- `skipImagePrefix` (`true` or `false`, default `false`, level 6): the media segments start with a decoy image (the server labels them as images, for example `image/jpeg`), followed by an MPEG-TS stream. The player must skip forward to the first run of aligned MPEG-TS sync bytes (`0x47` every 188 bytes) before it hands the data to its demuxer. Set it when a player fails on the segments with an error such as "Cannot find sync byte". A host that does not know the field plays the stream without skipping, and it fails, so a recipe that sets it also sets `"requires": 6`: a runtime below level 6 then leaves the recipe out instead of listing a source that cannot play. The app reads it as `RecipeStream.skipImagePrefix`.
 
 ### What a recipe must emit for quality
 

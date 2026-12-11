@@ -75,6 +75,9 @@ List<String> validateRecipe(Map<String, dynamic> recipe) {
   return problems;
 }
 
+/// True or false stream fields, and the runtime level each one needs.
+const _flagStreamFields = {'carryQuery': 5, 'skipImagePrefix': 6};
+
 /// Stream fields that need runtime level 4.
 const _level4StreamFields = ['expiresAt', 'lang', 'size'];
 
@@ -181,13 +184,18 @@ void _validateSteps(
         if (stream is! Map && step['subtitle'] is! Map) {
           problems.add('$at (emit): needs "stream" or "subtitle"');
         }
-        if (stream is Map && stream.containsKey('carryQuery')) {
-          final v = stream['carryQuery'];
-          if (v is! bool && v is! String) {
-            problems.add('$at (emit): "carryQuery" must be true or false');
-          }
-          if (level < 5) {
-            problems.add('$at (emit): "carryQuery" needs "requires": 5');
+        if (stream is Map) {
+          for (final flag in _flagStreamFields.entries) {
+            if (!stream.containsKey(flag.key)) continue;
+            final v = stream[flag.key];
+            if (v is! bool && v is! String) {
+              problems.add('$at (emit): "${flag.key}" must be true or false');
+            }
+            if (level < flag.value) {
+              problems.add(
+                '$at (emit): "${flag.key}" needs "requires": ${flag.value}',
+              );
+            }
           }
         }
         if (stream is Map && level < 4) {

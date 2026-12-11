@@ -1,7 +1,7 @@
 {
   "id": "vidsrc",
   "name": "VidSrc",
-  "requires": 5,
+  "requires": 6,
   "description": "Adaptive HLS from 360p up, opens the site in a web view so it is slow.",
   "rank": 87,
   "defaultEnabled": true,
@@ -94,6 +94,7 @@
         "url": "{{hit.url}}",
         "format": "hls",
         "carryQuery": true,
+        "skipImagePrefix": true,
         "headers": {
           "Referer": "{{hit.headers.referer}}",
           "Origin": "{{hit.headers.origin}}",
